@@ -2,7 +2,8 @@
 //! value per device key (stable across reconnects and restarts):
 //!  * `Thresholds`: red warning level (DWORD, percent);
 //!  * `Names`: name chosen with "Rename device" (REG_SZ; the device itself is not renamed);
-//!  * `Warn5`: "Warn at 5%" (DWORD 0/1, default on);
+//!  * `Warn5` / `NotifyLevels`: legacy low-battery toggle plus a configurable notification level;
+//!  * `WarnFull`: opt-in full-charge transition alert; `ShowRemaining`: optional taskbar estimate;
 //!  * `Hidden`: "Show on the taskbar" turned off (DWORD 1; the device is still read and listed in
 //!    the menu, only the strip, its tooltip and the hover card skip it);
 //!  * `Known`: the last status of every device seen (REG_SZ, a dashboard status line), so the
@@ -22,8 +23,6 @@ use crate::ui::{MenuIcons, glyph};
 pub const THRESHOLDS: [i32; 7] = [50, 40, 30, 20, 15, 10, 5];
 pub const DEFAULT_THRESHOLD: i32 = 15;
 /// "Warn at 5%": shown once when the level falls to this, armed again at REARM_LEVEL or on power.
-pub const CRITICAL_LEVEL: i32 = 5;
-pub const REARM_LEVEL: i32 = 10;
 /// Longest name accepted by "Rename device".
 pub const NAME_MAX: usize = 48;
 
@@ -88,6 +87,41 @@ pub fn warn_critical(settings_key: &str, device_key: &str) -> bool {
 
 pub fn set_warn_critical(settings_key: &str, device_key: &str, on: bool) -> bool {
     inst::create(HKCU, &sub(settings_key, "Warn5")).is_some_and(|k| k.set_dword(device_key, on as u32))
+}
+
+/// Notification threshold; absent values inherit the legacy Warn5 preference (5% or off).
+pub const NOTIFICATION_LEVELS: [i32; 7] = [0, 5, 10, 15, 20, 30, 50];
+
+pub fn notification_level(settings_key: &str, device_key: &str) -> i32 {
+    inst::open(HKCU, &sub(settings_key, "NotifyLevels"), false)
+        .and_then(|k| k.get(device_key))
+        .and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok())
+        .map(|v| v as i32)
+        .filter(|v| NOTIFICATION_LEVELS.contains(v))
+        .unwrap_or(if warn_critical(settings_key, device_key) { 5 } else { 0 })
+}
+
+pub fn set_notification_level(settings_key: &str, device_key: &str, level: i32) -> bool {
+    if !NOTIFICATION_LEVELS.contains(&level) {
+        return false;
+    }
+    inst::create(HKCU, &sub(settings_key, "NotifyLevels")).is_some_and(|k| k.set_dword(device_key, level as u32))
+}
+
+pub fn warn_full(settings_key: &str, device_key: &str) -> bool {
+    inst::open(HKCU, &sub(settings_key, "WarnFull"), false).and_then(|k| k.get(device_key)).is_some_and(|v| v != "0x00000000")
+}
+
+pub fn set_warn_full(settings_key: &str, device_key: &str, on: bool) -> bool {
+    inst::create(HKCU, &sub(settings_key, "WarnFull")).is_some_and(|k| k.set_dword(device_key, on as u32))
+}
+
+pub fn show_remaining(settings_key: &str, device_key: &str) -> bool {
+    inst::open(HKCU, &sub(settings_key, "ShowRemaining"), false).and_then(|k| k.get(device_key)).is_some_and(|v| v != "0x00000000")
+}
+
+pub fn set_show_remaining(settings_key: &str, device_key: &str, on: bool) -> bool {
+    inst::create(HKCU, &sub(settings_key, "ShowRemaining")).is_some_and(|k| k.set_dword(device_key, on as u32))
 }
 
 // ---- "Show on the taskbar" --------------------------------------------------------------------
@@ -191,7 +225,7 @@ pub fn with_new_first(saved: &[String], new: &[String]) -> Vec<String> {
 pub const FORGET_SECS: u64 = crate::history::KEEP_SECS;
 
 /// Per-device settings, by subkey (a value per device key).
-const DEVICE_SUBKEYS: [&str; 6] = ["Order", "Names", "Hidden", "Thresholds", "Warn5", "WidgetAnchors"];
+const DEVICE_SUBKEYS: [&str; 9] = ["Order", "Names", "Hidden", "Thresholds", "Warn5", "NotifyLevels", "WarnFull", "ShowRemaining", "WidgetAnchors"];
 
 /// Logical XAML insertion anchor for one peripheral in experimental Individual layout.
 pub fn widget_anchor(settings_key: &str, device_key: &str) -> i32 {
@@ -261,9 +295,7 @@ pub fn forget_unseen(settings_key: &str, now: u64) -> Vec<String> {
     gone
 }
 
-/// Which devices were already warned about: one warning when the level falls to 5% or below,
-/// none on later readings, and a new one only after the device charged (on power, or back at
-/// REARM_LEVEL or above).
+/// Which devices were already warned about, with a 5-point hysteresis above the selected threshold.
 #[derive(Default, Debug)]
 pub struct CriticalWarnings {
     warned: HashSet<String>,
@@ -271,15 +303,30 @@ pub struct CriticalWarnings {
 
 impl CriticalWarnings {
     /// Returns true when a warning should be shown for this reading now.
-    pub fn check(&mut self, key: &str, level: i32, on_power: bool) -> bool {
+    pub fn check(&mut self, key: &str, level: i32, threshold: i32, on_power: bool) -> bool {
         if level < 0 {
             return false; // unknown level: neither warn nor re-arm
         }
-        if on_power || level >= REARM_LEVEL {
+        if threshold <= 0 {
             self.warned.remove(key);
             return false;
         }
-        level <= CRITICAL_LEVEL && self.warned.insert(key.to_string())
+        if on_power || level >= (threshold + 5).min(100) {
+            self.warned.remove(key);
+            return false;
+        }
+        level <= threshold && self.warned.insert(key.to_string())
+    }
+}
+
+#[derive(Default)]
+pub struct FullWarnings(HashMap<String, bool>);
+
+impl FullWarnings {
+    /// First observations establish state. Notify once on the subsequent transition into full.
+    pub fn check(&mut self, key: &str, full: bool) -> bool {
+        let Some(was_full) = self.0.insert(key.to_string(), full) else { return false };
+        !was_full && full
     }
 }
 
@@ -293,12 +340,14 @@ const ITEM_HISTORY: usize = 1;
 const ITEM_STATS: usize = 2;
 const ITEM_RENAME: usize = 3;
 const ITEM_RESET_NAME: usize = 4;
-const ITEM_WARN5: usize = 5;
 const ITEM_SHOW: usize = 6;
 const ITEM_THRESHOLD: usize = 8; // + index into THRESHOLDS
 const ITEM_MOVE_BACK: usize = 20;
 const ITEM_MOVE_ON: usize = 21;
 const ITEM_RESET_HISTORY: usize = 22;
+const ITEM_NOTIFY_LEVEL: usize = 23; // + index into NOTIFICATION_LEVELS
+const ITEM_WARN_FULL: usize = 31;
+const ITEM_SHOW_REMAINING: usize = 7;
 const _: () = assert!(ITEM_THRESHOLD + THRESHOLDS.len() <= ITEM_MOVE_BACK && ITEM_RESET_HISTORY < STRIDE);
 
 /// What a device menu item asks for.
@@ -308,7 +357,9 @@ pub enum DeviceAction {
     Dashboard(u8),
     Rename,
     ResetName,
-    ToggleWarn5,
+    NotificationLevel(i32),
+    ToggleWarnFull,
+    ToggleRemaining,
     ToggleShown,
     Threshold(i32),
     /// One place to the left (up on a vertical taskbar), or to the right (down).
@@ -352,7 +403,9 @@ pub fn append_device_menus(
                 icons.set(sub, id(ITEM_RESET_NAME) as u32, false, glyph::RESET);
             }
             let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
-            // Red warning level.
+            // Battery and notification settings: visual red level stays distinct from Windows alerts.
+            let alerts = CreatePopupMenu();
+            let alerts = match alerts { Ok(m) => m, Err(_) => continue };
             if let Ok(levels) = CreatePopupMenu() {
                 let current = threshold(settings_key, &d.key);
                 for (j, t) in THRESHOLDS.iter().enumerate() {
@@ -360,32 +413,48 @@ pub fn append_device_menus(
                     let def = if *t == DEFAULT_THRESHOLD { format!("  ({})", tr("default")) } else { String::new() };
                     let _ = AppendMenuW(levels, MF_STRING | check, id(ITEM_THRESHOLD + j), &hs(&format!("{t}%{def}")));
                 }
-                let n = windows::Win32::UI::WindowsAndMessaging::GetMenuItemCount(Some(sub));
+                let n = windows::Win32::UI::WindowsAndMessaging::GetMenuItemCount(Some(alerts));
                 let _ = AppendMenuW(
-                    sub,
+                    alerts,
                     MF_STRING | MF_POPUP,
                     levels.0 as usize,
                     &hs(&trf("Red warning at or below {level}%", &[("level", &current.to_string())])),
                 );
-                icons.set(sub, n as u32, true, glyph::WARNING);
+                icons.set(alerts, n as u32, true, glyph::WARNING);
             }
-            let check = if warn_critical(settings_key, &d.key) { MF_CHECKED } else { MF_UNCHECKED };
-            let _ = AppendMenuW(sub, MF_STRING | check, id(ITEM_WARN5), &hs(&tr("Warn at 5% (notification)")));
-            icons.set(sub, id(ITEM_WARN5) as u32, false, glyph::BELL);
+            if let Ok(levels) = CreatePopupMenu() {
+                let current = notification_level(settings_key, &d.key);
+                for (j, level) in NOTIFICATION_LEVELS.iter().enumerate() {
+                    let label = if *level == 0 { tr("Off") } else { format!("{level}%") };
+                    let _ = AppendMenuW(levels, MF_STRING | if *level == current { MF_CHECKED } else { MF_UNCHECKED }, id(ITEM_NOTIFY_LEVEL + j), &hs(&label));
+                }
+                let n = windows::Win32::UI::WindowsAndMessaging::GetMenuItemCount(Some(alerts));
+                let _ = AppendMenuW(alerts, MF_STRING | MF_POPUP, levels.0 as usize, &hs(&tr("Low battery notification")));
+                icons.set(alerts, n as u32, true, glyph::BELL);
+            }
+            let full = if warn_full(settings_key, &d.key) { MF_CHECKED } else { MF_UNCHECKED };
+            let _ = AppendMenuW(alerts, MF_STRING | full, id(ITEM_WARN_FULL), &hs(&tr("Notify when fully charged")));
+            let n = windows::Win32::UI::WindowsAndMessaging::GetMenuItemCount(Some(sub));
+            let _ = AppendMenuW(sub, MF_STRING | MF_POPUP, alerts.0 as usize, &hs(&tr("Battery and alerts")));
+            icons.set(sub, n as u32, true, glyph::WARNING);
             let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
             let shown = !hidden.contains(&d.key);
             let check = if shown { MF_CHECKED } else { MF_UNCHECKED };
             let _ = AppendMenuW(sub, MF_STRING | check, id(ITEM_SHOW), &hs(&tr("Show on the taskbar")));
             icons.set(sub, id(ITEM_SHOW) as u32, false, glyph::VIEW);
-            // Place on the strip (the devices can also be dragged there).
-            let (back, on) = if vertical {
-                ((n_("Move up"), glyph::UP), (n_("Move down"), glyph::DOWN))
-            } else {
-                ((n_("Move left"), glyph::LEFT), (n_("Move right"), glyph::RIGHT))
-            };
-            for (item, (label, g), enabled) in [(ITEM_MOVE_BACK, back, i > 0), (ITEM_MOVE_ON, on, i + 1 < devices.len())] {
-                let _ = AppendMenuW(sub, MF_STRING | if enabled { MF_ENABLED } else { MF_GRAYED }, id(item), &hs(&tr(label)));
-                icons.set(sub, id(item) as u32, false, g);
+            let check = if show_remaining(settings_key, &d.key) { MF_CHECKED } else { MF_UNCHECKED };
+            let _ = AppendMenuW(sub, MF_STRING | check, id(ITEM_SHOW_REMAINING), &hs(&tr("Show remaining time on the taskbar")));
+            if devices.len() > 1 {
+                // Place on the strip (the devices can also be dragged there).
+                let (back, on) = if vertical {
+                    ((n_("Move up"), glyph::UP), (n_("Move down"), glyph::DOWN))
+                } else {
+                    ((n_("Move left"), glyph::LEFT), (n_("Move right"), glyph::RIGHT))
+                };
+                for (item, (label, g), enabled) in [(ITEM_MOVE_BACK, back, i > 0), (ITEM_MOVE_ON, on, i + 1 < devices.len())] {
+                    let _ = AppendMenuW(sub, MF_STRING | if enabled { MF_ENABLED } else { MF_GRAYED }, id(item), &hs(&tr(label)));
+                    icons.set(sub, id(item) as u32, false, g);
+                }
             }
             let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
             let _ = AppendMenuW(sub, MF_STRING, id(ITEM_RESET_HISTORY), &hs(&tr("Reset measurements...")));
@@ -413,8 +482,10 @@ pub fn decode_menu_id(id: usize) -> Option<(usize, DeviceAction)> {
         ITEM_STATS => DeviceAction::Dashboard(2),
         ITEM_RENAME => DeviceAction::Rename,
         ITEM_RESET_NAME => DeviceAction::ResetName,
-        ITEM_WARN5 => DeviceAction::ToggleWarn5,
+        ITEM_WARN_FULL => DeviceAction::ToggleWarnFull,
+        i if (ITEM_NOTIFY_LEVEL..ITEM_NOTIFY_LEVEL + NOTIFICATION_LEVELS.len()).contains(&i) => DeviceAction::NotificationLevel(NOTIFICATION_LEVELS[i - ITEM_NOTIFY_LEVEL]),
         ITEM_SHOW => DeviceAction::ToggleShown,
+        ITEM_SHOW_REMAINING => DeviceAction::ToggleRemaining,
         ITEM_MOVE_BACK => DeviceAction::Move(false),
         ITEM_MOVE_ON => DeviceAction::Move(true),
         ITEM_RESET_HISTORY => DeviceAction::ResetHistory,
@@ -442,27 +513,42 @@ mod tests {
             assert_eq!(decode_menu_id(MENU_BASE + dev * STRIDE + ITEM_STATS), Some((dev, DeviceAction::Dashboard(2))));
             assert_eq!(decode_menu_id(MENU_BASE + dev * STRIDE + ITEM_SHOW), Some((dev, DeviceAction::ToggleShown)));
         }
+        assert_eq!(decode_menu_id(MENU_BASE + ITEM_WARN_FULL), Some((0, DeviceAction::ToggleWarnFull)));
+        assert_eq!(decode_menu_id(MENU_BASE + ITEM_NOTIFY_LEVEL + 2), Some((0, DeviceAction::NotificationLevel(10))));
+        assert_eq!(decode_menu_id(MENU_BASE + ITEM_SHOW_REMAINING), Some((0, DeviceAction::ToggleRemaining)));
         assert_eq!(decode_menu_id(3), None);
-        assert_eq!(decode_menu_id(MENU_BASE + 7), None);
+        assert_eq!(decode_menu_id(MENU_BASE + 18), None);
     }
 
     #[test]
     fn critical_warning_once_and_rearmed_after_charging() {
         let mut w = CriticalWarnings::default();
-        assert!(!w.check("m", 12, false));
-        assert!(!w.check("m", 6, false));
-        assert!(w.check("m", 5, false)); // reached 5%: warn
-        assert!(!w.check("m", 5, false)); // same level again: no repeat
-        assert!(!w.check("m", 3, false)); // falling further: still once
-        assert!(!w.check("m", 7, false)); // a bounce under 10% does not re-arm
-        assert!(!w.check("m", 4, false));
-        assert!(!w.check("m", -1, false)); // unknown level changes nothing
-        assert!(!w.check("m", 4, true)); // plugged in: re-armed, no warning while on power
-        assert!(w.check("m", 5, false)); // unplugged and still low: warned again
-        assert!(!w.check("k", 9, false));
-        assert!(w.check("k", 1, false)); // first reading already below 5%
-        assert!(!w.check("k", 50, false));
-        assert!(w.check("k", 5, false));
+        assert!(!w.check("m", 12, 5, false));
+        assert!(!w.check("m", 6, 5, false));
+        assert!(w.check("m", 5, 5, false)); // reached 5%: warn
+        assert!(!w.check("m", 5, 5, false));
+        assert!(!w.check("m", 3, 5, false));
+        assert!(!w.check("m", 7, 5, false));
+        assert!(!w.check("m", 4, 5, false));
+        assert!(!w.check("m", -1, 5, false));
+        assert!(!w.check("m", 4, 5, true));
+        assert!(w.check("m", 5, 5, false));
+        assert!(!w.check("k", 9, 5, false));
+        assert!(w.check("k", 1, 5, false));
+        assert!(!w.check("k", 50, 5, false));
+        assert!(w.check("k", 5, 5, false));
+        assert!(!w.check("wide", 20, 15, false));
+        assert!(w.check("wide", 15, 15, false));
+    }
+
+    #[test]
+    fn full_notification_only_fires_on_observed_transition() {
+        let mut w = FullWarnings::default();
+        assert!(!w.check("m", true));
+        assert!(!w.check("m", true));
+        assert!(!w.check("m", false));
+        assert!(w.check("m", true));
+        assert!(!w.check("m", true));
     }
 
     #[test]
@@ -481,6 +567,14 @@ mod tests {
         assert!(set_name(sk, "logi:unit:ABC", None));
         assert!(!names(sk).contains_key("logi:unit:ABC"));
         assert!(warn_critical(sk, "x")); // default on
+        assert_eq!(notification_level(sk, "x"), 5); // old preference migrates by interpretation
+        assert_eq!(notification_level(sk, "missing"), 5);
+        assert!(!warn_full(sk, "x")); // opt-in only
+        assert!(set_notification_level(sk, "x", 15));
+        assert_eq!(notification_level(sk, "x"), 15);
+        assert!(set_warn_full(sk, "x", true) && warn_full(sk, "x"));
+        assert!(!show_remaining(sk, "x")); // opt-in only
+        assert!(set_show_remaining(sk, "x", true) && show_remaining(sk, "x"));
         assert!(hidden(sk).is_empty());
         assert!(set_hidden(sk, "x", true) && set_hidden(sk, "y", true));
         assert_eq!(hidden(sk), HashSet::from(["x".to_string(), "y".to_string()]));
@@ -488,6 +582,7 @@ mod tests {
         assert_eq!(hidden(sk), HashSet::from(["y".to_string()]));
         assert!(set_warn_critical(sk, "x", false));
         assert!(!warn_critical(sk, "x"));
+        assert_eq!(notification_level(sk, "x"), 15); // explicit threshold survives legacy toggle changes
         assert!(inst::delete_tree(HKCU, sk));
     }
 

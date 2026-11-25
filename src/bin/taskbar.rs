@@ -29,10 +29,11 @@ use windows::Win32::UI::Controls::{
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext};
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::Shell::{
-    NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_WARNING, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW, Shell_NotifyIconW,
+    NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_INFO, NIIF_WARNING, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW, NOTIFY_ICON_INFOTIP_FLAGS,
+    Shell_NotifyIconW,
 };
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::w;
+use windows::core::{BOOL, w};
 
 const WM_POLL_DONE: u32 = WM_APP + 2;
 const WM_TRAY: u32 = WM_APP + 3;
@@ -184,6 +185,7 @@ const ID_ICONS_MODE: usize = 10;
 #[cfg(not(feature = "experimental-xaml"))]
 const ID_VERSIONS: usize = 11;
 const ID_DASHBOARD: usize = 12;
+const ID_HIDE_EMPTY_WIDGET: usize = 13;
 #[cfg(feature = "experimental-xaml")]
 const ID_LOCK_WIDGET_POSITION: usize = 16;
 const ID_LAYOUT_GROUPED: usize = 14;
@@ -428,14 +430,20 @@ struct App {
     background: bool,
     /// "Show as notification-area icons": Windows places and orders the icons (no strip).
     icons_mode: bool,
+    hide_empty_widget: bool,
+    empty_hidden: bool,
+    animations_enabled: bool,
     /// Version the setup just updated from (shown once in "Update finished").
     updated_from: Option<String>,
     /// Names chosen with "Rename device" (device key -> name).
     names: std::collections::HashMap<String, String>,
+    /// Optional remaining-time labels, recalculated only after a new reading/history update.
+    remaining_cache: HashMap<String, Option<String>>,
     /// Keys of the devices with "Show on the taskbar" turned off.
     hidden: HashSet<String>,
     /// "Warn at 5%" state per device.
     critical: settings::CriticalWarnings,
+    full_warnings: settings::FullWarnings,
     /// Icon of the low-battery notification while it is shown.
     notify_icon: Option<HICON>,
     /// Registered message: a device was renamed.
@@ -1038,6 +1046,13 @@ impl App {
             self.sync_tray();
             return;
         }
+        if self.hide_empty_widget && self.visible().is_empty() {
+            self.hide_empty_widget_now();
+            return;
+        }
+        if self.empty_hidden {
+            self.restore_empty_widget();
+        }
         if self.strip.0.is_null() {
             return;
         }
@@ -1068,19 +1083,34 @@ impl App {
             let mark = bolt_color.is_some();
             pieces.push(Piece { dev: Some(i), m: device_icon(d, icons, light), color: fg, alpha, gap_after: px(5.0) });
             let both = d.buds.filter(|b| d.percent >= 0 && b.left >= 0 && b.right >= 0);
+            let remaining = if !self.vertical && d.connected && !d.asleep && !d.is_full() && settings::show_remaining(SETTINGS_KEY, &d.key) {
+                let text = if let Some(cached) = self.remaining_cache.get(&d.key) {
+                    cached.clone()
+                } else {
+                    let series = self.history.series(&d.key);
+                    let stats = batteryhub::stats::compute(&series, Some((d.percent, d.charging)));
+                    let value = stats.time_left(d.percent, d.charging).map(|(hours, _)| fmt_hours(hours));
+                    self.remaining_cache.insert(d.key.clone(), value.clone());
+                    value
+                };
+                text.map(|s| format!(" · {s}")).unwrap_or_default()
+            } else {
+                String::new()
+            };
             let m = match both {
                 // Earbuds with both buds out: each bud's own level. On a vertical taskbar the two
                 // don't fit side by side: left over right.
                 Some(b) if self.vertical => stack_masks(&mask(&format!("{}%", b.left), text, light), &mask(&format!("{}%", b.right), text, light), px(1.0)),
-                Some(b) => mask(&format!("{}% {}%", b.left, b.right), text, light),
+                Some(b) => mask(&format!("{}% {}%{remaining}", b.left, b.right), text, light),
                 None => {
-                    let t = if !d.level_text.is_empty() && d.percent < 0 {
+                    let mut t = if !d.level_text.is_empty() && d.percent < 0 {
                         d.level_text.clone()
                     } else if d.percent >= 0 {
                         format!("{}%", d.percent)
                     } else {
                         "?".into()
                     };
+                    t.push_str(&remaining);
                     mask(&t, text, light)
                 }
             };
@@ -1628,6 +1658,27 @@ impl App {
         }
     }
 
+    fn hide_empty_widget_now(&mut self) {
+        if self.empty_hidden {
+            return;
+        }
+        self.empty_hidden = true;
+        self.hide_tip();
+        self.drop_mirrors();
+        #[cfg(feature = "experimental-xaml")]
+        self.xaml.set_requested(false);
+        if !self.strip.0.is_null() {
+            unsafe { let _ = ShowWindow(self.strip, SW_HIDE); }
+        }
+        self.sync_tray(); // the no-device icon keeps the menu available for recovery
+    }
+
+    fn restore_empty_widget(&mut self) {
+        self.empty_hidden = false;
+        self.remove_tray();
+        self.last_place = Default::default();
+    }
+
     /// One tick of the 1 s placement timer: keep the strip in place, or fall back.
     fn tick(&mut self) {
         if std::env::var_os("BH_FORCE_FALLBACK").is_some() {
@@ -1639,6 +1690,14 @@ impl App {
                 self.set_fallback(true);
             }
             return;
+        }
+        if self.hide_empty_widget && self.visible().is_empty() {
+            self.hide_empty_widget_now();
+            return;
+        }
+        if self.empty_hidden {
+            self.restore_empty_widget();
+            self.paint();
         }
         if self.ensure_strip() {
             self.remove_orphan_strips();
@@ -2218,6 +2277,7 @@ impl App {
     /// charging state, or every 10 minutes), drops what is older than 7 days, and saves it on a
     /// worker thread at most every 10 minutes (right away while a dashboard shows it).
     fn record_history(&mut self, fresh: &[DeviceStatus]) {
+        self.remaining_cache.clear();
         let now = batteryhub::history::now_secs();
         let gap = batteryhub::history::gap_limit(refresh_minutes());
         for s in fresh {
@@ -3233,6 +3293,7 @@ impl App {
         settings::apply_order(&mut self.order, &self.saved_order);
         self.reordered = true;
         self.card_cache.clear();
+        self.remaining_cache.clear();
         self.paint();
     }
 
@@ -3267,6 +3328,18 @@ impl App {
         let mut want: Vec<(String, Option<DeviceStatus>)> = devices.iter().map(|d| (d.key.clone(), Some(d.clone()))).collect();
         if self.loaded && devices.is_empty() {
             want.push((NONE_KEY.into(), None));
+        }
+        if !self.animations_enabled {
+            self.presence.clear();
+            self.shown = want.clone();
+            let mut vis = 0;
+            return want.into_iter().map(|(key, dev)| Item {
+                key,
+                vis: dev.as_ref().map(|_| { vis += 1; vis - 1 }),
+                dev,
+                f: 1.0,
+                p: 1.0,
+            }).collect();
         }
         let old = std::mem::take(&mut self.shown);
         // Gone since the last render: pops out.
@@ -3327,7 +3400,10 @@ impl App {
     /// from where they were drawn, blurred while they move, like the card's contents.
     fn motion(&mut self, keys: &[String], ranges: &[(i32, i32)], len: i32, s: f32) -> Vec<(i32, i32, u32)> {
         let now = Instant::now();
-        if std::mem::take(&mut self.reordered) {
+        if !self.animations_enabled {
+            self.reordered = false;
+            self.slides.clear();
+        } else if std::mem::take(&mut self.reordered) {
             for (k, r) in keys.iter().zip(ranges) {
                 if self.drag.as_deref() == Some(k.as_str()) {
                     continue;
@@ -3341,7 +3417,9 @@ impl App {
                 }
             }
         }
-        self.slides.retain(|_, (_, t0)| (t0.elapsed().as_secs_f32() * 1000.0) < SLIDE_MS);
+        if self.animations_enabled {
+            self.slides.retain(|_, (_, t0)| (t0.elapsed().as_secs_f32() * 1000.0) < SLIDE_MS);
+        }
         let mut out = Vec::with_capacity(keys.len());
         self.starts.clear();
         let before = std::mem::take(&mut self.drawn_at);
@@ -3441,6 +3519,7 @@ impl App {
     fn reset_history(&mut self, key: &str) {
         self.history.flush();
         self.history.remove(key);
+        self.remaining_cache.remove(key);
         self.history.mark_dirty();
         self.save_history_now();
         self.card_cache.clear();
@@ -3489,29 +3568,58 @@ impl App {
         self.send_to_dashboards();
     }
 
-    /// "Warn at 5%": one notification when a device on battery falls to 5% (see settings).
+    /// Battery alerts use existing readings only; notification thresholds inherit the old 5% toggle.
     fn check_critical(&mut self, s: &DeviceStatus) {
-        if !s.connected || s.asleep || !settings::warn_critical(SETTINGS_KEY, &s.key) {
+        if !s.connected || s.asleep {
             return;
         }
-        if self.critical.check(&s.key, s.percent, s.charging) {
+        let threshold = settings::notification_level(SETTINGS_KEY, &s.key);
+        if self.critical.check(&s.key, s.percent, threshold, s.charging) {
             self.notify_low(&s.name, s.percent);
+        }
+        let full = s.is_full();
+        if self.full_warnings.check(&s.key, full) && settings::warn_full(SETTINGS_KEY, &s.key) {
+            self.notify_full(&s.name);
         }
     }
 
     /// Shows a Windows notification (a balloon of a temporary notification-area icon, which
     /// Windows 10 / 11 show as a toast). The icon is removed when the notification is gone.
     fn notify_low(&mut self, name: &str, level: i32) {
+        self.notify(
+            name,
+            &level.to_string(),
+            ui::low_color(self.light),
+            level,
+            NIIF_WARNING,
+            &trf("{name}: battery at {level}%", &[("name", name), ("level", &level.to_string())]),
+            &tr("Charge the device soon. BatteryHub notifies once per discharge."),
+        );
+    }
+
+    fn notify_full(&mut self, name: &str) {
+        self.notify(
+            name,
+            "100",
+            if self.light { rgb(16, 124, 16) } else { rgb(107, 203, 119) },
+            100,
+            NIIF_INFO,
+            &trf("{name}: fully charged", &[("name", name)]),
+            &tr("Battery is fully charged."),
+        );
+    }
+
+    fn notify(&mut self, name: &str, icon_text: &str, color: COLORREF, level: i32, flags: NOTIFY_ICON_INFOTIP_FLAGS, title: &str, body: &str) {
         let size = unsafe { windows::Win32::UI::HiDpi::GetSystemMetricsForDpi(SM_CXSMICON, windows::Win32::UI::HiDpi::GetDpiForSystem()) };
-        let Some(icon) = ui::number_icon(&level.to_string(), ui::low_color(self.light), level, size, self.light) else { return };
+        let Some(icon) = ui::number_icon(icon_text, color, level, size, self.light) else { return };
         let mut d = self.tray_data(NOTIFY_UID);
         d.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE | NIF_INFO;
         d.uCallbackMessage = WM_TRAY;
         d.hIcon = icon;
-        d.dwInfoFlags = NIIF_WARNING;
+        d.dwInfoFlags = flags;
         ui::fill_wide(&mut d.szTip, &format!("{name}: {level}%"));
-        ui::fill_wide(&mut d.szInfoTitle, &trf("{name}: battery at {level}%", &[("name", name), ("level", &level.to_string())]));
-        ui::fill_wide(&mut d.szInfo, &tr("Charge it soon. BatteryHub warns once per discharge (right-click the device to turn this off)."));
+        ui::fill_wide(&mut d.szInfoTitle, title);
+        ui::fill_wide(&mut d.szInfo, body);
         unsafe {
             if !Shell_NotifyIconW(NIM_MODIFY, &d).as_bool() {
                 let _ = Shell_NotifyIconW(NIM_ADD, &d);
@@ -3521,7 +3629,7 @@ impl App {
             }
             SetTimer(Some(self.main), TIMER_NOTIFY, 60_000, None);
         }
-        dbg_log(&format!("low-battery notification: {name} {level}%"));
+        dbg_log(&format!("battery notification: {name} {level}%"));
     }
 
     /// Removes the temporary notification icon.
@@ -3587,6 +3695,16 @@ impl App {
 impl App {
     /// Re-reads the taskbar theme and TaskbarOffset (start-up and WM_SETTINGCHANGE only).
     fn refresh_settings(&mut self) {
+        let mut animations = BOOL(1);
+        let _ = unsafe {
+            SystemParametersInfoW(
+                SPI_GETCLIENTAREAANIMATION,
+                0,
+                Some((&mut animations as *mut BOOL).cast()),
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+            )
+        };
+        self.animations_enabled = animations.as_bool();
         self.light = ui::taskbar_is_light();
         self.offset = batteryhub::util::reg_get_dword(SETTINGS_KEY, "TaskbarOffset").unwrap_or(0);
         self.offset_y = batteryhub::util::reg_get_dword(SETTINGS_KEY, "TaskbarOffsetY").unwrap_or(0) as i32;
@@ -3787,6 +3905,7 @@ fn set_language(code: &str) {
     with_app(|a| {
         a.hide_tip();
         a.card_cache.clear();
+        a.remaining_cache.clear();
         a.paint();
     });
 }
@@ -4126,212 +4245,220 @@ unsafe fn show_menu() {
             let _ = AppendMenuW(menu, MF_STRING, ID_REFRESH_LEVELS, &windows::core::HSTRING::from(tr("Refresh battery levels")));
             icons.set(menu, ID_REFRESH_LEVELS as u32, false, ui::glyph::REFRESH);
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
-            // How often the battery levels are read, and whether a device change triggers a read.
+            // Periodic battery reads and device-change refreshes share one compact submenu.
             if let Ok(sub) = CreatePopupMenu() {
+                let battery_menu = sub;
                 let current = refresh_minutes();
                 for (j, (m, label)) in INTERVALS.iter().enumerate() {
                     let check = if *m == current { MF_CHECKED } else { MF_UNCHECKED };
-                    let _ = AppendMenuW(sub, MF_STRING | check, ID_INTERVAL_BASE + j, &windows::core::HSTRING::from(tr(label)));
+                    let _ = AppendMenuW(battery_menu, MF_STRING | check, ID_INTERVAL_BASE + j, &windows::core::HSTRING::from(tr(label)));
                 }
-                let n = GetMenuItemCount(Some(menu));
-                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Refresh battery every")));
-                icons.set(menu, n as u32, true, ui::glyph::HISTORY);
+                let _ = AppendMenuW(battery_menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
+                let on_change = if refresh_on_change() { MF_CHECKED } else { MF_UNCHECKED };
+                let _ = AppendMenuW(battery_menu, MF_STRING | on_change, ID_ON_CHANGE, &windows::core::HSTRING::from(tr("Refresh when a device connects or disconnects")));
+                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, battery_menu.0 as usize, &windows::core::HSTRING::from(tr("Battery updates")));
+                icons.set(menu, GetMenuItemCount(Some(menu)) as u32 - 1, true, ui::glyph::HISTORY);
             }
-            let on_change = if refresh_on_change() { MF_CHECKED } else { MF_UNCHECKED };
-            let _ = AppendMenuW(menu, MF_STRING | on_change, ID_ON_CHANGE, &windows::core::HSTRING::from(tr("Refresh when a device connects or disconnects")));
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
             let check = |on: bool| if on { MF_CHECKED } else { MF_UNCHECKED };
             // Look of the widget: plate behind it, position, and which monitors show it.
-            let (choice, offset, background, offset_y, icons_mode) =
-                with_app(|a| (a.choice.clone(), a.offset, a.background, a.offset_y, a.icons_mode)).unwrap_or_default();
-            #[cfg(feature = "experimental-xaml")]
-            let individual = with_app(|a| a.xaml_individual).unwrap_or(false);
-            #[cfg(feature = "experimental-xaml")]
             if let Ok(sub) = CreatePopupMenu() {
-                let _ = AppendMenuW(sub, MF_STRING | check(!individual), ID_LAYOUT_GROUPED, &windows::core::HSTRING::from(tr("Grouped")));
-                let _ = AppendMenuW(sub, MF_STRING | check(individual), ID_LAYOUT_INDIVIDUAL, &windows::core::HSTRING::from(tr("Individual")));
-                let _ = CheckMenuRadioItem(
-                    sub,
-                    ID_LAYOUT_GROUPED as u32,
-                    ID_LAYOUT_INDIVIDUAL as u32,
-                    if individual { ID_LAYOUT_INDIVIDUAL as u32 } else { ID_LAYOUT_GROUPED as u32 },
-                    MF_BYCOMMAND.0,
-                );
-                let n = GetMenuItemCount(Some(menu));
-                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Peripheral layout")));
-                icons.set(menu, n as u32, true, ui::glyph::SETTINGS);
-            }
-            #[cfg(feature = "experimental-xaml")]
-            let _ = AppendMenuW(
-                menu,
-                MF_STRING | check(icons_mode),
-                ID_ICONS_MODE,
-                &windows::core::HSTRING::from(tr("Show as notification-area icons (Windows arranges them)")),
-            );
-            #[cfg(not(feature = "experimental-xaml"))]
-            let _ = AppendMenuW(
-                menu,
-                MF_STRING | check(icons_mode),
-                ID_ICONS_MODE,
-                &windows::core::HSTRING::from(tr("Show as notification-area icons (Windows arranges them)")),
-            );
-            let _ = AppendMenuW(
-                menu,
-                MF_STRING | check(background),
-                ID_BACKGROUND,
-                &windows::core::HSTRING::from(tr("Background behind taskbar text (for translucent taskbars)")),
-            );
-            #[cfg(feature = "experimental-xaml")]
-            let xaml_ready = with_app(|a| a.xaml_ready).unwrap_or(false);
-            #[cfg(not(feature = "experimental-xaml"))]
-            let xaml_ready = false;
-            #[cfg(feature = "experimental-xaml")]
-            if xaml_ready {
-                let locked = with_app(|a| a.xaml_position_locked).unwrap_or(true);
-                let _ = AppendMenuW(menu, MF_STRING | check(locked), ID_LOCK_WIDGET_POSITION, &windows::core::HSTRING::from(tr("Lock widget position")));
-            }
-            if !xaml_ready && let Ok(sub) = CreatePopupMenu() {
-                let mut checked = ID_POSITION_CUSTOM;
-                for (i, px) in POSITION_OFFSETS.iter().enumerate() {
-                    let label = if *px == 0 { tr("Next to the notification area") } else { trf("{px} px to the left", &[("px", &px.to_string())]) };
-                    let _ = AppendMenuW(sub, MF_STRING, ID_POSITION_FIRST + i, &windows::core::HSTRING::from(label));
-                    if *px == offset {
-                        checked = ID_POSITION_FIRST + i;
-                    }
-                }
-                if checked == ID_POSITION_CUSTOM {
-                    // Set with the 10 px steps (or by hand in the registry, TaskbarOffset).
-                    let label = trf("Custom: {px} px to the left", &[("px", &offset.to_string())]);
-                    let _ = AppendMenuW(sub, MF_STRING | MF_GRAYED, ID_POSITION_CUSTOM, &windows::core::HSTRING::from(label));
-                }
-                let _ = CheckMenuRadioItem(sub, ID_POSITION_FIRST as u32, ID_POSITION_CUSTOM as u32, checked as u32, MF_BYCOMMAND.0);
-                let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
-                let step = |on: bool| if on { MF_STRING } else { MF_STRING | MF_GRAYED };
-                let _ = AppendMenuW(sub, step(offset < POSITION_MAX), ID_POSITION_LEFT, &windows::core::HSTRING::from(tr("Move 10 px left")));
-                icons.set(sub, ID_POSITION_LEFT as u32, false, ui::glyph::LEFT);
-                let _ = AppendMenuW(sub, step(offset > 0), ID_POSITION_RIGHT, &windows::core::HSTRING::from(tr("Move 10 px right")));
-                icons.set(sub, ID_POSITION_RIGHT as u32, false, ui::glyph::RIGHT);
-                let n = GetMenuItemCount(Some(menu));
-                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Position on the taskbar")));
-                icons.set(menu, n as u32, true, ui::glyph::SETTINGS);
-            }
-            if let Ok(sub) = CreatePopupMenu() {
-                let mut checked = ID_HEIGHT_CUSTOM;
-                for (i, px) in HEIGHT_OFFSETS.iter().enumerate() {
-                    let label = match *px {
-                        0 => tr("Centred"),
-                        p if p < 0 => trf("{px} px up", &[("px", &(-p).to_string())]),
-                        p => trf("{px} px down", &[("px", &p.to_string())]),
-                    };
-                    let _ = AppendMenuW(sub, MF_STRING, ID_HEIGHT_FIRST + i, &windows::core::HSTRING::from(label));
-                    if *px == offset_y {
-                        checked = ID_HEIGHT_FIRST + i;
-                    }
-                }
-                if checked == ID_HEIGHT_CUSTOM {
-                    let label = if offset_y < 0 {
-                        trf("Custom: {px} px up", &[("px", &(-offset_y).to_string())])
-                    } else {
-                        trf("Custom: {px} px down", &[("px", &offset_y.to_string())])
-                    };
-                    let _ = AppendMenuW(sub, MF_STRING | MF_GRAYED, ID_HEIGHT_CUSTOM, &windows::core::HSTRING::from(label));
-                }
-                let _ = CheckMenuRadioItem(sub, ID_HEIGHT_FIRST as u32, ID_HEIGHT_CUSTOM as u32, checked as u32, MF_BYCOMMAND.0);
-                let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
-                let step = |on: bool| if on { MF_STRING } else { MF_STRING | MF_GRAYED };
-                let _ = AppendMenuW(sub, step(offset_y > -HEIGHT_MAX), ID_HEIGHT_UP, &windows::core::HSTRING::from(tr("Move 10 px up")));
-                icons.set(sub, ID_HEIGHT_UP as u32, false, ui::glyph::UP);
-                let _ = AppendMenuW(sub, step(offset_y < HEIGHT_MAX), ID_HEIGHT_DOWN, &windows::core::HSTRING::from(tr("Move 10 px down")));
-                icons.set(sub, ID_HEIGHT_DOWN as u32, false, ui::glyph::DOWN);
-                let n = GetMenuItemCount(Some(menu));
-                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Height on the taskbar")));
-                icons.set(menu, n as u32, true, ui::glyph::SETTINGS);
-            }
-            // With more than one monitor: all of them, the main one only, or one other monitor only.
-            let others: Vec<(String, String)> =
-                secondary_taskbars().into_iter().take(ID_MONITOR_GONE - ID_MONITOR_FIRST).map(|b| (monitor_id(b), monitor_label(b))).collect();
-            if !others.is_empty()
-                && let Ok(sub) = CreatePopupMenu()
-            {
-                let _ = AppendMenuW(sub, MF_STRING, ID_MONITOR_ALL, &windows::core::HSTRING::from(tr("All monitors")));
-                let _ = AppendMenuW(sub, MF_STRING, ID_MONITOR_MAIN, &windows::core::HSTRING::from(tr("Main monitor only")));
-                let ids: Vec<String> = others.iter().map(|o| o.0.clone()).collect();
-                let checked = match choice.as_str() {
-                    "all" => ID_MONITOR_ALL,
-                    "main" => ID_MONITOR_MAIN,
-                    id => find_monitor(&ids, id).map(|i| ID_MONITOR_FIRST + i).unwrap_or(ID_MONITOR_GONE),
-                };
-                for (i, (_, label)) in others.iter().enumerate() {
-                    let _ = AppendMenuW(sub, MF_STRING, ID_MONITOR_FIRST + i, &windows::core::HSTRING::from(trf("{monitor} only", &[("monitor", label)])));
-                }
-                if checked == ID_MONITOR_GONE {
-                    let _ = AppendMenuW(
+                let appearance_menu = sub;
+                let (choice, offset, background, offset_y, icons_mode, hide_empty) =
+                    with_app(|a| (a.choice.clone(), a.offset, a.background, a.offset_y, a.icons_mode, a.hide_empty_widget)).unwrap_or_default();
+                #[cfg(feature = "experimental-xaml")]
+                let individual = with_app(|a| a.xaml_individual).unwrap_or(false);
+                #[cfg(feature = "experimental-xaml")]
+                if let Ok(sub) = CreatePopupMenu() {
+                    let _ = AppendMenuW(sub, MF_STRING | check(!individual), ID_LAYOUT_GROUPED, &windows::core::HSTRING::from(tr("Grouped")));
+                    let _ = AppendMenuW(sub, MF_STRING | check(individual), ID_LAYOUT_INDIVIDUAL, &windows::core::HSTRING::from(tr("Individual")));
+                    let _ = CheckMenuRadioItem(
                         sub,
-                        MF_STRING | MF_GRAYED,
-                        ID_MONITOR_GONE,
-                        &windows::core::HSTRING::from(tr("Chosen monitor (not connected, shown on main)")),
+                        ID_LAYOUT_GROUPED as u32,
+                        ID_LAYOUT_INDIVIDUAL as u32,
+                        if individual { ID_LAYOUT_INDIVIDUAL as u32 } else { ID_LAYOUT_GROUPED as u32 },
+                        MF_BYCOMMAND.0,
                     );
+                    let n = GetMenuItemCount(Some(appearance_menu));
+                    let _ = AppendMenuW(appearance_menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Peripheral layout")));
+                    icons.set(appearance_menu, n as u32, true, ui::glyph::SETTINGS);
                 }
-                let _ = CheckMenuRadioItem(sub, ID_MONITOR_ALL as u32, ID_MONITOR_GONE as u32, checked as u32, MF_BYCOMMAND.0);
-                let n = GetMenuItemCount(Some(menu));
-                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Show widget on")));
-                icons.set(menu, n as u32, true, ui::glyph::MONITOR);
-            }
-            // Language: Windows' language, every built-in and user language, and a new one.
-            let languages = batteryhub::i18n::available();
-            if let Ok(sub) = CreatePopupMenu() {
-                let chosen = language_choice();
-                // Names the language it resolves to: Windows' display language, not its region format.
-                let codes: Vec<String> = languages.iter().map(|(c, _)| c.clone()).collect();
-                let auto = batteryhub::i18n::pick(&batteryhub::i18n::windows_language(), &codes);
-                let auto_name = languages.iter().find(|(c, _)| c.eq_ignore_ascii_case(&auto)).map_or(auto.as_str(), |(_, n)| n.as_str());
-                let auto_label = format!("{} ({auto_name})", tr("Windows language"));
-                let _ = AppendMenuW(sub, MF_STRING | check(chosen.is_empty()), ID_LANG_AUTO, &windows::core::HSTRING::from(auto_label));
-                let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
-                for (i, (code, name)) in languages.iter().enumerate().take(ID_LANG_LAST - ID_LANG_FIRST + 1) {
-                    let on = chosen.eq_ignore_ascii_case(code);
-                    let _ = AppendMenuW(sub, MF_STRING | check(on), ID_LANG_FIRST + i, &windows::core::HSTRING::from(name.as_str()));
+                #[cfg(feature = "experimental-xaml")]
+                let _ = AppendMenuW(
+                    appearance_menu,
+                    MF_STRING | check(icons_mode),
+                    ID_ICONS_MODE,
+                    &windows::core::HSTRING::from(tr("Show as notification-area icons (Windows arranges them)")),
+                );
+                #[cfg(not(feature = "experimental-xaml"))]
+                let _ = AppendMenuW(
+                    appearance_menu,
+                    MF_STRING | check(icons_mode),
+                    ID_ICONS_MODE,
+                    &windows::core::HSTRING::from(tr("Show as notification-area icons (Windows arranges them)")),
+                );
+                let _ = AppendMenuW(
+                    appearance_menu,
+                    MF_STRING | check(background),
+                    ID_BACKGROUND,
+                    &windows::core::HSTRING::from(tr("Background behind taskbar text (for translucent taskbars)")),
+                );
+                let _ = AppendMenuW(appearance_menu, MF_STRING | check(hide_empty), ID_HIDE_EMPTY_WIDGET, &windows::core::HSTRING::from(tr("Hide widget when no visible devices")));
+                #[cfg(feature = "experimental-xaml")]
+                let xaml_ready = with_app(|a| a.xaml_ready).unwrap_or(false);
+                #[cfg(not(feature = "experimental-xaml"))]
+                let xaml_ready = false;
+                #[cfg(feature = "experimental-xaml")]
+                if xaml_ready {
+                    let locked = with_app(|a| a.xaml_position_locked).unwrap_or(true);
+                    let _ = AppendMenuW(appearance_menu, MF_STRING | check(locked), ID_LOCK_WIDGET_POSITION, &windows::core::HSTRING::from(tr("Lock widget position")));
                 }
-                let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
-                let _ = AppendMenuW(sub, MF_STRING, ID_LANG_NEW, &windows::core::HSTRING::from(tr("Create your own language...")));
-                let _ = AppendMenuW(sub, MF_STRING, ID_LANG_FOLDER, &windows::core::HSTRING::from(tr("Open the languages folder")));
-                let n = GetMenuItemCount(Some(menu));
-                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Language")));
-                icons.set(menu, n as u32, true, ui::glyph::LANGUAGE);
+                if !xaml_ready && let Ok(sub) = CreatePopupMenu() {
+                    let mut checked = ID_POSITION_CUSTOM;
+                    for (i, px) in POSITION_OFFSETS.iter().enumerate() {
+                        let label = if *px == 0 { tr("Next to the notification area") } else { trf("{px} px to the left", &[("px", &px.to_string())]) };
+                        let _ = AppendMenuW(sub, MF_STRING, ID_POSITION_FIRST + i, &windows::core::HSTRING::from(label));
+                        if *px == offset {
+                            checked = ID_POSITION_FIRST + i;
+                        }
+                    }
+                    if checked == ID_POSITION_CUSTOM {
+                        // Set with the 10 px steps (or by hand in the registry, TaskbarOffset).
+                        let label = trf("Custom: {px} px to the left", &[("px", &offset.to_string())]);
+                        let _ = AppendMenuW(sub, MF_STRING | MF_GRAYED, ID_POSITION_CUSTOM, &windows::core::HSTRING::from(label));
+                    }
+                    let _ = CheckMenuRadioItem(sub, ID_POSITION_FIRST as u32, ID_POSITION_CUSTOM as u32, checked as u32, MF_BYCOMMAND.0);
+                    let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
+                    let step = |on: bool| if on { MF_STRING } else { MF_STRING | MF_GRAYED };
+                    let _ = AppendMenuW(sub, step(offset < POSITION_MAX), ID_POSITION_LEFT, &windows::core::HSTRING::from(tr("Move 10 px left")));
+                    icons.set(sub, ID_POSITION_LEFT as u32, false, ui::glyph::LEFT);
+                    let _ = AppendMenuW(sub, step(offset > 0), ID_POSITION_RIGHT, &windows::core::HSTRING::from(tr("Move 10 px right")));
+                    icons.set(sub, ID_POSITION_RIGHT as u32, false, ui::glyph::RIGHT);
+                    let n = GetMenuItemCount(Some(appearance_menu));
+                    let _ = AppendMenuW(appearance_menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Position on the taskbar")));
+                    icons.set(appearance_menu, n as u32, true, ui::glyph::SETTINGS);
+                }
+                if let Ok(sub) = CreatePopupMenu() {
+                    let mut checked = ID_HEIGHT_CUSTOM;
+                    for (i, px) in HEIGHT_OFFSETS.iter().enumerate() {
+                        let label = match *px {
+                            0 => tr("Centred"),
+                            p if p < 0 => trf("{px} px up", &[("px", &(-p).to_string())]),
+                            p => trf("{px} px down", &[("px", &p.to_string())]),
+                        };
+                        let _ = AppendMenuW(sub, MF_STRING, ID_HEIGHT_FIRST + i, &windows::core::HSTRING::from(label));
+                        if *px == offset_y {
+                            checked = ID_HEIGHT_FIRST + i;
+                        }
+                    }
+                    if checked == ID_HEIGHT_CUSTOM {
+                        let label = if offset_y < 0 {
+                            trf("Custom: {px} px up", &[("px", &(-offset_y).to_string())])
+                        } else {
+                            trf("Custom: {px} px down", &[("px", &offset_y.to_string())])
+                        };
+                        let _ = AppendMenuW(sub, MF_STRING | MF_GRAYED, ID_HEIGHT_CUSTOM, &windows::core::HSTRING::from(label));
+                    }
+                    let _ = CheckMenuRadioItem(sub, ID_HEIGHT_FIRST as u32, ID_HEIGHT_CUSTOM as u32, checked as u32, MF_BYCOMMAND.0);
+                    let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
+                    let step = |on: bool| if on { MF_STRING } else { MF_STRING | MF_GRAYED };
+                    let _ = AppendMenuW(sub, step(offset_y > -HEIGHT_MAX), ID_HEIGHT_UP, &windows::core::HSTRING::from(tr("Move 10 px up")));
+                    icons.set(sub, ID_HEIGHT_UP as u32, false, ui::glyph::UP);
+                    let _ = AppendMenuW(sub, step(offset_y < HEIGHT_MAX), ID_HEIGHT_DOWN, &windows::core::HSTRING::from(tr("Move 10 px down")));
+                    icons.set(sub, ID_HEIGHT_DOWN as u32, false, ui::glyph::DOWN);
+                    let n = GetMenuItemCount(Some(appearance_menu));
+                    let _ = AppendMenuW(appearance_menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Height on the taskbar")));
+                    icons.set(appearance_menu, n as u32, true, ui::glyph::SETTINGS);
+                }
+                // With more than one monitor: all of them, the main one only, or one other monitor only.
+                let others: Vec<(String, String)> =
+                    secondary_taskbars().into_iter().take(ID_MONITOR_GONE - ID_MONITOR_FIRST).map(|b| (monitor_id(b), monitor_label(b))).collect();
+                if !others.is_empty()
+                    && let Ok(sub) = CreatePopupMenu()
+                {
+                    let _ = AppendMenuW(sub, MF_STRING, ID_MONITOR_ALL, &windows::core::HSTRING::from(tr("All monitors")));
+                    let _ = AppendMenuW(sub, MF_STRING, ID_MONITOR_MAIN, &windows::core::HSTRING::from(tr("Main monitor only")));
+                    let ids: Vec<String> = others.iter().map(|o| o.0.clone()).collect();
+                    let checked = match choice.as_str() {
+                        "all" => ID_MONITOR_ALL,
+                        "main" => ID_MONITOR_MAIN,
+                        id => find_monitor(&ids, id).map(|i| ID_MONITOR_FIRST + i).unwrap_or(ID_MONITOR_GONE),
+                    };
+                    for (i, (_, label)) in others.iter().enumerate() {
+                        let _ = AppendMenuW(sub, MF_STRING, ID_MONITOR_FIRST + i, &windows::core::HSTRING::from(trf("{monitor} only", &[("monitor", label)])));
+                    }
+                    if checked == ID_MONITOR_GONE {
+                        let _ = AppendMenuW(
+                            sub,
+                            MF_STRING | MF_GRAYED,
+                            ID_MONITOR_GONE,
+                            &windows::core::HSTRING::from(tr("Chosen monitor (not connected, shown on main)")),
+                        );
+                    }
+                    let _ = CheckMenuRadioItem(sub, ID_MONITOR_ALL as u32, ID_MONITOR_GONE as u32, checked as u32, MF_BYCOMMAND.0);
+                    let n = GetMenuItemCount(Some(appearance_menu));
+                    let _ = AppendMenuW(appearance_menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Show widget on")));
+                    icons.set(appearance_menu, n as u32, true, ui::glyph::MONITOR);
+                }
+                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, appearance_menu.0 as usize, &windows::core::HSTRING::from(tr("Taskbar")));
+                icons.set(menu, GetMenuItemCount(Some(menu)) as u32 - 1, true, ui::glyph::SETTINGS);
             }
-            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
-            #[cfg(not(feature = "experimental-xaml"))]
-            let _ = AppendMenuW(
-                menu,
-                MF_STRING | check(ui::autostart_enabled(autostart_name())),
-                ID_AUTOSTART,
-                &windows::core::HSTRING::from(tr("Automatically start with Windows")),
-            );
-            #[cfg(not(feature = "experimental-xaml"))]
-            let _ = AppendMenuW(menu, MF_STRING | check(auto_update()), ID_AUTO_UPDATE, &windows::core::HSTRING::from(tr("Automatically check for updates")));
-            #[cfg(not(feature = "experimental-xaml"))]
-            let _ = AppendMenuW(
-                menu,
-                MF_STRING | check(silent_install()) | if auto_update() { MF_ENABLED } else { MF_GRAYED },
-                ID_SILENT_UPDATE,
-                &windows::core::HSTRING::from(tr("Install updates silently")),
-            );
-            #[cfg(not(feature = "experimental-xaml"))]
-            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
+            if let Ok(application_menu) = CreatePopupMenu() {
+                // Language: Windows' language, every built-in and user language, and a new one.
+                let languages = batteryhub::i18n::available();
+                if let Ok(sub) = CreatePopupMenu() {
+                    let chosen = language_choice();
+                    // Names the language it resolves to: Windows' display language, not its region format.
+                    let codes: Vec<String> = languages.iter().map(|(c, _)| c.clone()).collect();
+                    let auto = batteryhub::i18n::pick(&batteryhub::i18n::windows_language(), &codes);
+                    let auto_name = languages.iter().find(|(c, _)| c.eq_ignore_ascii_case(&auto)).map_or(auto.as_str(), |(_, n)| n.as_str());
+                    let auto_label = format!("{} ({auto_name})", tr("Windows language"));
+                    let _ = AppendMenuW(sub, MF_STRING | check(chosen.is_empty()), ID_LANG_AUTO, &windows::core::HSTRING::from(auto_label));
+                    let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
+                    for (i, (code, name)) in languages.iter().enumerate().take(ID_LANG_LAST - ID_LANG_FIRST + 1) {
+                        let on = chosen.eq_ignore_ascii_case(code);
+                        let _ = AppendMenuW(sub, MF_STRING | check(on), ID_LANG_FIRST + i, &windows::core::HSTRING::from(name.as_str()));
+                    }
+                    let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
+                    let _ = AppendMenuW(sub, MF_STRING, ID_LANG_NEW, &windows::core::HSTRING::from(tr("Create your own language...")));
+                    let _ = AppendMenuW(sub, MF_STRING, ID_LANG_FOLDER, &windows::core::HSTRING::from(tr("Open the languages folder")));
+                    let n = GetMenuItemCount(Some(application_menu));
+                    let _ = AppendMenuW(application_menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Language")));
+                    icons.set(application_menu, n as u32, true, ui::glyph::LANGUAGE);
+                }
+                let _ = AppendMenuW(application_menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
+                #[cfg(not(feature = "experimental-xaml"))]
+                let _ = AppendMenuW(
+                    application_menu,
+                    MF_STRING | check(ui::autostart_enabled(autostart_name())),
+                    ID_AUTOSTART,
+                    &windows::core::HSTRING::from(tr("Automatically start with Windows")),
+                );
+                #[cfg(not(feature = "experimental-xaml"))]
+                let _ = AppendMenuW(application_menu, MF_STRING | check(auto_update()), ID_AUTO_UPDATE, &windows::core::HSTRING::from(tr("Automatically check for updates")));
+                #[cfg(not(feature = "experimental-xaml"))]
+                let _ = AppendMenuW(
+                    application_menu,
+                    MF_STRING | check(silent_install()) | if auto_update() { MF_ENABLED } else { MF_GRAYED },
+                    ID_SILENT_UPDATE,
+                    &windows::core::HSTRING::from(tr("Install updates silently")),
+                );
+                #[cfg(not(feature = "experimental-xaml"))]
+                {
+                    let busy = UPDATE_BUSY.load(std::sync::atomic::Ordering::Relaxed);
+                    let label = if busy { tr("Checking for updates...") } else { tr("Check for updates...") };
+                    let _ = AppendMenuW(application_menu, MF_STRING | if busy { MF_GRAYED } else { MF_ENABLED }, ID_CHECK_UPDATES, &windows::core::HSTRING::from(label));
+                    icons.set(application_menu, ID_CHECK_UPDATES as u32, false, ui::glyph::DOWNLOAD);
+                }
+                #[cfg(not(feature = "experimental-xaml"))]
+                let _ = AppendMenuW(application_menu, MF_STRING, ID_VERSIONS, &windows::core::HSTRING::from(tr("Install another version...")));
+                #[cfg(not(feature = "experimental-xaml"))]
+                icons.set(application_menu, ID_VERSIONS as u32, false, ui::glyph::HISTORY);
+                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, application_menu.0 as usize, &windows::core::HSTRING::from(tr("Application")));
+            icons.set(menu, GetMenuItemCount(Some(menu)) as u32 - 1, true, ui::glyph::SETTINGS);
+            }
             let _ = AppendMenuW(menu, MF_STRING, ID_REQUEST, &windows::core::HSTRING::from(tr("Request support for a device...")));
             icons.set(menu, ID_REQUEST as u32, false, ui::glyph::MAIL);
-            #[cfg(not(feature = "experimental-xaml"))]
-            let busy = UPDATE_BUSY.load(std::sync::atomic::Ordering::Relaxed);
-            #[cfg(not(feature = "experimental-xaml"))]
-            let label = if busy { tr("Checking for updates...") } else { tr("Check for updates...") };
-            #[cfg(not(feature = "experimental-xaml"))]
-            let _ = AppendMenuW(menu, MF_STRING | if busy { MF_GRAYED } else { MF_ENABLED }, ID_CHECK_UPDATES, &windows::core::HSTRING::from(label));
-            #[cfg(not(feature = "experimental-xaml"))]
-            icons.set(menu, ID_CHECK_UPDATES as u32, false, ui::glyph::DOWNLOAD);
-            #[cfg(not(feature = "experimental-xaml"))]
-            let _ = AppendMenuW(menu, MF_STRING, ID_VERSIONS, &windows::core::HSTRING::from(tr("Install another version...")));
-            #[cfg(not(feature = "experimental-xaml"))]
-            icons.set(menu, ID_VERSIONS as u32, false, ui::glyph::HISTORY);
             let _ = AppendMenuW(menu, MF_STRING, ID_EXIT, &windows::core::HSTRING::from(tr("Exit")));
             icons.set(menu, ID_EXIT as u32, false, ui::glyph::EXIT);
             let mut pt = POINT::default();
@@ -4412,6 +4539,13 @@ unsafe fn show_menu() {
                         a.paint();
                     });
                 }
+                ID_HIDE_EMPTY_WIDGET => {
+                    with_app(|a| {
+                        a.hide_empty_widget = !a.hide_empty_widget;
+                        save_dword("HideEmptyWidget", a.hide_empty_widget as u32);
+                        a.paint();
+                    });
+                }
                 #[cfg(feature = "experimental-xaml")]
                 ID_LOCK_WIDGET_POSITION => {
                     with_app(|a| {
@@ -4421,16 +4555,17 @@ unsafe fn show_menu() {
                     });
                 }
                 id if (ID_POSITION_FIRST..ID_POSITION_FIRST + POSITION_OFFSETS.len()).contains(&id) => set_offset(POSITION_OFFSETS[id - ID_POSITION_FIRST]),
-                ID_POSITION_LEFT => set_offset((offset + 10).min(POSITION_MAX)),
-                ID_POSITION_RIGHT => set_offset(offset.saturating_sub(10)),
+                ID_POSITION_LEFT => set_offset((with_app(|a| a.offset).unwrap_or(0) + 10).min(POSITION_MAX)),
+                ID_POSITION_RIGHT => set_offset(with_app(|a| a.offset).unwrap_or(0).saturating_sub(10)),
                 id if (ID_HEIGHT_FIRST..ID_HEIGHT_FIRST + HEIGHT_OFFSETS.len()).contains(&id) => set_offset_y(HEIGHT_OFFSETS[id - ID_HEIGHT_FIRST]),
-                ID_HEIGHT_UP => set_offset_y((offset_y - 10).max(-HEIGHT_MAX)),
-                ID_HEIGHT_DOWN => set_offset_y((offset_y + 10).min(HEIGHT_MAX)),
-                id if id == ID_MONITOR_ALL || id == ID_MONITOR_MAIN || (ID_MONITOR_FIRST..ID_MONITOR_FIRST + others.len()).contains(&id) => {
+                ID_HEIGHT_UP => set_offset_y((with_app(|a| a.offset_y).unwrap_or(0) - 10).max(-HEIGHT_MAX)),
+                ID_HEIGHT_DOWN => set_offset_y((with_app(|a| a.offset_y).unwrap_or(0) + 10).min(HEIGHT_MAX)),
+                id if id == ID_MONITOR_ALL || id == ID_MONITOR_MAIN || (ID_MONITOR_FIRST..ID_MONITOR_FIRST + secondary_taskbars().len().min(ID_MONITOR_GONE - ID_MONITOR_FIRST)).contains(&id) => {
+                    let others: Vec<_> = secondary_taskbars().into_iter().take(ID_MONITOR_GONE - ID_MONITOR_FIRST).map(|b| monitor_id(b)).collect();
                     let v = match id {
                         ID_MONITOR_ALL => "all".to_string(),
                         ID_MONITOR_MAIN => "main".to_string(),
-                        i => others[i - ID_MONITOR_FIRST].0.clone(),
+                        i => others[i - ID_MONITOR_FIRST].clone(),
                     };
                     batteryhub::util::reg_set_string(SETTINGS_KEY, "WidgetMonitor", &v);
                     with_app(|a| {
@@ -4478,7 +4613,7 @@ unsafe fn show_menu() {
                 ID_REQUEST => batteryhub::report_window::show(),
                 ID_LANG_AUTO => set_language(""),
                 id if (ID_LANG_FIRST..=ID_LANG_LAST).contains(&id) => {
-                    if let Some((code, _)) = languages.get(id - ID_LANG_FIRST) {
+                    if let Some((code, _)) = batteryhub::i18n::available().get(id - ID_LANG_FIRST) {
                         set_language(code);
                     }
                 }
@@ -4595,8 +4730,16 @@ fn device_action(d: &DeviceStatus, action: settings::DeviceAction, devices: &[De
                 a.paint();
             });
         }
-        DeviceAction::ToggleWarn5 => {
-            settings::set_warn_critical(SETTINGS_KEY, &d.key, !settings::warn_critical(SETTINGS_KEY, &d.key));
+        DeviceAction::NotificationLevel(level) => {
+            settings::set_notification_level(SETTINGS_KEY, &d.key, level);
+            settings::set_warn_critical(SETTINGS_KEY, &d.key, level != 0);
+        }
+        DeviceAction::ToggleWarnFull => {
+            settings::set_warn_full(SETTINGS_KEY, &d.key, !settings::warn_full(SETTINGS_KEY, &d.key));
+        }
+        DeviceAction::ToggleRemaining => {
+            settings::set_show_remaining(SETTINGS_KEY, &d.key, !settings::show_remaining(SETTINGS_KEY, &d.key));
+            with_app(|a| { a.remaining_cache.remove(&d.key); a.paint(); });
         }
         DeviceAction::Threshold(level) => {
             settings::set_threshold(SETTINGS_KEY, &d.key, level);
