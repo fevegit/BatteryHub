@@ -24,6 +24,13 @@ int main() {
         if (!packed || !DecodeInput(packed, decoded, item) || decoded != kind || item != 1) return 1;
     }
 
+    for (ModuleDrop expected : {ModuleDrop{-4097, 63, true}, ModuleDrop{0, 1, false}, ModuleDrop{17, -1, false}}) {
+        ModuleDrop actual{};
+        if (!DecodeModuleDrop(EncodeModuleDrop(expected.anchor, expected.targetItem, expected.before), actual) ||
+            actual.anchor != expected.anchor || actual.targetItem != expected.targetItem || actual.before != expected.before) return 10;
+    }
+    if (EncodeModuleDrop(-4098, -1, false) || EncodeModuleDrop(0, 64, false)) return 11;
+
     auto frame = std::make_unique<SharedSurface>();
     frame->magic = kMagic;
     frame->version = kVersion;

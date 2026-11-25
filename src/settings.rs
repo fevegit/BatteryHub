@@ -157,8 +157,25 @@ pub fn moved(current: &[String], saved: &[String], a: &str, b: &str) -> Vec<Stri
         let k = v.remove(i);
         v.insert(j, k);
     }
-    v.extend(saved.iter().filter(|k| !current.contains(k)).cloned());
+    append_disconnected(&mut v, current, saved);
     v
+}
+
+/// The saved order after `a` is inserted immediately before or after `b`.
+pub fn moved_relative(current: &[String], saved: &[String], a: &str, b: &str, after: bool) -> Vec<String> {
+    let mut v: Vec<String> = current.to_vec();
+    if let (Some(i), Some(j)) = (v.iter().position(|k| k == a), v.iter().position(|k| k == b)) {
+        let target = j + usize::from(after);
+        let index = target.saturating_sub(usize::from(i < target));
+        let key = v.remove(i);
+        v.insert(index.min(v.len()), key);
+    }
+    append_disconnected(&mut v, current, saved);
+    v
+}
+
+fn append_disconnected(order: &mut Vec<String>, current: &[String], saved: &[String]) {
+    order.extend(saved.iter().filter(|k| !current.contains(k)).cloned());
 }
 
 /// The saved order with devices seen for the first time in front (they keep their order).
@@ -482,6 +499,10 @@ mod tests {
         // Dragged from the first place to the third: the two between shift left.
         assert_eq!(moved(&k(&["a", "b", "c", "d"]), &k(&["gone"]), "a", "c"), k(&["b", "c", "a", "d", "gone"]));
         assert_eq!(moved(&k(&["a", "b", "c"]), &[], "c", "a"), k(&["c", "a", "b"]));
+        assert_eq!(moved_relative(&k(&["mouse", "headset", "pad"]), &k(&["mouse", "headset", "pad", "offline"]), "headset", "mouse", false), k(&["headset", "mouse", "pad", "offline"]));
+        assert_eq!(moved_relative(&k(&["mouse", "headset", "pad"]), &k(&["mouse", "headset", "pad", "offline"]), "pad", "mouse", true), k(&["mouse", "pad", "headset", "offline"]));
+        assert_eq!(moved_relative(&k(&["mouse", "headset", "pad"]), &k(&["mouse", "headset", "pad", "offline"]), "headset", "pad", true), k(&["mouse", "pad", "headset", "offline"]));
+        assert_eq!(moved_relative(&k(&["mouse", "headset", "pad"]), &k(&["mouse", "headset", "pad", "offline"]), "headset", "headset", false), k(&["mouse", "headset", "pad", "offline"]));
     }
 
     #[test]

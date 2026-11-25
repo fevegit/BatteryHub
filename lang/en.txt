@@ -225,4 +225,3 @@ Wireless adapter = Wireless adapter
 {display} (below) = {display} (below)
 Case {level} = Case {level}
 Lock widget position = Lock widget position
-Reset widget position = Reset widget position

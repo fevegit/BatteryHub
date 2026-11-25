@@ -221,7 +221,6 @@ Wireless adapter = Draadloze adapter
 {display} (below) = {display} (onder)
 Case {level} = Oplaadcase {level}
 Lock widget position = Widgetpositie vergrendelen
-Reset widget position = Widgetpositie herstellen
 Grouped = Gegroepeerd
 Individual = Afzonderlijk
 Peripheral layout = Indeling van randapparaten

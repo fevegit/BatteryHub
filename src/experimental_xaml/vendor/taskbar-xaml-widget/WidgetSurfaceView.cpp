@@ -235,10 +235,11 @@ std::pair<double, double> WidgetSurfaceView::ModuleSurfacePoint(
     return { module.rect.left * scale + x, module.rect.top * scale + y };
 }
 
-void WidgetSurfaceView::SendModuleAnchor(std::size_t item, int anchor) const noexcept {
+void WidgetSurfaceView::SendModuleAnchor(std::size_t item, widget_bridge::ModuleDrop const& drop) const noexcept {
     if (!m_inputWindow || !IsWindow(m_inputWindow) || !m_inputMessage || item >= widget_bridge::kMaxItems) return;
     const auto packed = widget_bridge::EncodeInput(InputEvent::ModuleDragCommit, static_cast<int>(item));
-    if (packed) PostMessageW(m_inputWindow, m_inputMessage, packed, static_cast<LPARAM>(anchor));
+    const auto commit = widget_bridge::EncodeModuleDrop(drop.anchor, drop.targetItem, drop.before);
+    if (packed && commit) PostMessageW(m_inputWindow, m_inputMessage, packed, static_cast<LPARAM>(commit));
 }
 
 void WidgetSurfaceView::SendModuleHover(std::size_t item, std::uint64_t id) const noexcept {
@@ -356,8 +357,8 @@ void WidgetSurfaceView::SyncModules(std::uint64_t const* ids, std::uint32_t coun
                 auto& m = m_modules[static_cast<std::size_t>(n)];
                 if (m.dragging) {
                     m.dragging = false;
-                    const int anchor = m_commitModuleDrag ? m_commitModuleDrag(m.index) : -1;
-                    if (anchor != -1) SendModuleAnchor(m.index, anchor);
+                    const auto drop = m_commitModuleDrag ? m_commitModuleDrag(m.index) : widget_bridge::ModuleDrop{};
+                    if (drop.anchor != -1) SendModuleAnchor(m.index, drop);
                     else if (m_cancelModuleDrag) m_cancelModuleDrag(m.index);
                     args.Handled(true);
                 } else if (m.pressedKind == static_cast<int>(InputEvent::LeftClick)) {

@@ -221,7 +221,6 @@ Wireless adapter = Беспроводной адаптер
 {display} (below) = {display} (снизу)
 Case {level} = Кейс {level}
 Lock widget position = Закрепить положение виджета
-Reset widget position = Сбросить положение виджета
 Grouped = Сгруппировано
 Individual = По отдельности
 Peripheral layout = Расположение периферийных устройств

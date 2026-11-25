@@ -147,7 +147,7 @@ public:
                     const double distance = std::abs(m_anchorEdges[i] - xInTray);
                     if (distance < bestDistance) { bestDistance = distance; best = i; }
                 }
-                if (m_previewAnchor == static_cast<int>(best)) return m_previewAnchor;
+                if (m_previewAnchor == static_cast<int>(best) && !m_previewAtElement) return m_previewAnchor;
                 uint32_t markerIndex = 0;
                 if (m_stack.Children().IndexOf(m_marker, markerIndex)) m_stack.Children().RemoveAt(markerIndex);
                 uint32_t anchorIndex = 0;
@@ -160,6 +160,7 @@ public:
                 m_marker.Visibility(Visibility::Visible);
                 m_previewColumn = static_cast<int>(best);
                 m_previewAnchor = static_cast<int>(best);
+                m_previewAtElement = false;
                 return m_previewColumn;
             } catch (...) { return -1; }
         }
@@ -192,8 +193,35 @@ public:
             m_previewAnchor = logical
                 ? (before ? -static_cast<int>(best / 2) - 2 : static_cast<int>(best / 2))
                 : m_previewColumn;
+            m_previewAtElement = false;
             return logical ? m_previewAnchor : m_previewColumn;
         } catch (...) { return -1; }
+    }
+
+    bool PreviewMarkerAtElement(winrt::Windows::UI::Xaml::FrameworkElement const& element, bool before) noexcept {
+        using namespace winrt::Windows::UI::Xaml;
+        using namespace winrt::Windows::UI::Xaml::Controls;
+        if (!element || !m_marker) return false;
+        try {
+            if (m_kind == Kind::Grid && m_grid) {
+                uint32_t index = 0;
+                if (!m_grid.Children().IndexOf(element, index)) return false;
+                Grid::SetRow(m_marker, Grid::GetRow(element));
+                Grid::SetColumn(m_marker, Grid::GetColumn(element));
+                m_marker.HorizontalAlignment(before ? HorizontalAlignment::Left : HorizontalAlignment::Right);
+            } else if (m_kind == Kind::StackPanel && m_stack) {
+                uint32_t targetIndex = 0, markerIndex = 0;
+                if (!m_stack.Children().IndexOf(element, targetIndex)) return false;
+                if (m_stack.Children().IndexOf(m_marker, markerIndex)) m_stack.Children().RemoveAt(markerIndex);
+                if (!m_stack.Children().IndexOf(element, targetIndex)) return false;
+                m_stack.Children().InsertAt(targetIndex + (before ? 0u : 1u), m_marker);
+            } else {
+                return false;
+            }
+            m_marker.Visibility(Visibility::Visible);
+            m_previewAtElement = true;
+            return true;
+        } catch (...) { return false; }
     }
 
     int CommitPreview() noexcept {
@@ -202,6 +230,7 @@ public:
         m_marker.Visibility(winrt::Windows::UI::Xaml::Visibility::Collapsed);
         m_previewColumn = -1;
         m_previewAnchor = -1;
+        m_previewAtElement = false;
         m_anchorEdges.clear();
         return column;
     }
@@ -211,6 +240,7 @@ public:
         if (anchor == -1 && m_previewColumn == -1) { CancelPreview(); return -1; }
         m_marker.Visibility(winrt::Windows::UI::Xaml::Visibility::Collapsed);
         m_previewColumn = m_previewAnchor = -1;
+        m_previewAtElement = false;
         m_anchorEdges.clear();
         return anchor;
     }
@@ -218,6 +248,7 @@ public:
     void CancelPreview() noexcept {
         m_previewColumn = -1;
         m_previewAnchor = -1;
+        m_previewAtElement = false;
         m_anchorEdges.clear();
         try { if (m_marker) m_marker.Visibility(winrt::Windows::UI::Xaml::Visibility::Collapsed); } catch (...) { }
     }
@@ -262,7 +293,7 @@ public:
     void Reset() noexcept {
         m_originalColumns.clear(); m_anchors.clear(); m_stackAnchors.clear(); m_anchorEdges.clear();
         m_grid = nullptr; m_stack = nullptr; m_item = nullptr; m_marker = nullptr;
-        m_column = -1; m_anchorColumn = -1; m_previewColumn = -1; m_defaultColumn = -1; m_anchorRow = 0; m_stackCurrentAnchor = -1; m_kind = Kind::None;
+        m_column = -1; m_anchorColumn = -1; m_previewColumn = -1; m_previewAnchor = -1; m_defaultColumn = -1; m_anchorRow = 0; m_stackCurrentAnchor = -1; m_previewAtElement = false; m_kind = Kind::None;
     }
 
 private:
@@ -357,6 +388,7 @@ private:
 
     Kind m_kind = Kind::None;
     int m_column = -1, m_anchorColumn = -1, m_previewColumn = -1, m_previewAnchor = -1, m_defaultColumn = -1, m_anchorRow = 0;
+    bool m_previewAtElement = false;
     winrt::Windows::UI::Xaml::Controls::Grid m_grid{ nullptr };
     winrt::Windows::UI::Xaml::Controls::StackPanel m_stack{ nullptr };
     winrt::Windows::UI::Xaml::FrameworkElement m_item{ nullptr };

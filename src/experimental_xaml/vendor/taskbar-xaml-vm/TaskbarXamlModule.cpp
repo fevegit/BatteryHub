@@ -12,6 +12,9 @@
 #include "TaskbarXamlModule.h"
 #include "../taskbar-xaml-widget/WidgetSurfaceView.h"
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -32,6 +35,8 @@ struct ModuleSlot {
     std::uint64_t id = 0;
     std::uint32_t item = 0;
     int anchor = -1;
+    int previewTargetItem = -1;
+    bool previewBefore = false;
     std::unique_ptr<TaskbarSlot> slot;
 };
 std::vector<ModuleSlot> g_moduleSlots;
@@ -275,17 +280,50 @@ bool BuildModuleSlots(std::uint64_t const* ids, std::int32_t const* anchors, std
                 if (it == g_moduleSlots.end() || !it->slot || !it->slot->TrayElement()) return -1;
                 try {
                     auto root = g_surfaceView->ModuleRoot(it->id);
-                    const double trayX = root.TransformToVisual(it->slot->TrayElement()).TransformPoint({static_cast<float>(x), 0.0f}).X;
-                    return it->slot->PreviewAnchorAt(trayX);
+                    auto tray = it->slot->TrayElement();
+                    const double trayX = root.TransformToVisual(tray).TransformPoint({static_cast<float>(x), 0.0f}).X;
+                    const int anchor = it->slot->PreviewAnchorAt(trayX);
+                    it->previewTargetItem = -1;
+                    it->previewBefore = false;
+                    double bestDistance = (std::numeric_limits<double>::max)();
+                    FrameworkElement targetRoot{ nullptr };
+                    for (auto const& candidate : g_moduleSlots) {
+                        if (candidate.item == item || !candidate.slot) continue;
+                        auto candidateRoot = g_surfaceView->ModuleRoot(candidate.id);
+                        if (!candidateRoot) continue;
+                        const auto center = candidateRoot.TransformToVisual(tray).TransformPoint(
+                            {static_cast<float>(candidateRoot.ActualWidth() / 2.0), 0.0f}).X;
+                        const double distance = std::abs(center - trayX);
+                        if (distance < bestDistance) {
+                            bestDistance = distance;
+                            targetRoot = candidateRoot;
+                            it->previewTargetItem = static_cast<int>(candidate.item);
+                            it->previewBefore = trayX < center;
+                        }
+                    }
+                    if (targetRoot && !it->slot->PreviewMarkerAtElement(targetRoot, it->previewBefore))
+                        it->previewTargetItem = -1;
+                    return anchor;
                 } catch (...) { return -1; }
             },
             [](std::size_t item) {
                 auto it = std::find_if(g_moduleSlots.begin(), g_moduleSlots.end(), [item](auto const& s) { return s.item == item; });
-                return it == g_moduleSlots.end() || !it->slot ? -1 : it->slot->CommitAnchorPreview();
+                if (it == g_moduleSlots.end() || !it->slot) return widget_bridge::ModuleDrop{};
+                widget_bridge::ModuleDrop drop;
+                drop.anchor = it->slot->CommitAnchorPreview();
+                drop.targetItem = it->previewTargetItem;
+                drop.before = it->previewBefore;
+                it->previewTargetItem = -1;
+                it->previewBefore = false;
+                return drop;
             },
             [](std::size_t item) {
                 auto it = std::find_if(g_moduleSlots.begin(), g_moduleSlots.end(), [item](auto const& s) { return s.item == item; });
-                if (it != g_moduleSlots.end() && it->slot) it->slot->CancelPreview();
+                if (it != g_moduleSlots.end() && it->slot) {
+                    it->slot->CancelPreview();
+                    it->previewTargetItem = -1;
+                    it->previewBefore = false;
+                }
             });
         return true;
     } catch (...) { RemoveModuleSlots(); return false; }

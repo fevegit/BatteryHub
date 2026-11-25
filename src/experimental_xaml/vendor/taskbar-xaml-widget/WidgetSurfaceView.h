@@ -74,7 +74,7 @@ public:
     void SetDragEnabled(bool enabled) noexcept { m_dragEnabled = enabled; m_moduleDragEnabled = enabled; }
     winrt::Windows::UI::Xaml::Controls::Grid ModuleRoot(std::uint64_t id) const noexcept;
     void SetModuleDragCallbacks(std::function<int(std::size_t, double)> preview,
-                                std::function<int(std::size_t)> commit,
+                                std::function<widget_bridge::ModuleDrop(std::size_t)> commit,
                                 std::function<void(std::size_t)> cancel) {
         m_previewModuleDrag = std::move(preview); m_commitModuleDrag = std::move(commit);
         m_cancelModuleDrag = std::move(cancel);
@@ -103,7 +103,7 @@ private:
     void SyncModules(std::uint64_t const* ids, std::uint32_t count);
     void LayoutModules();
     int ModuleIndex(std::uint64_t id) const noexcept;
-    void SendModuleAnchor(std::size_t item, int anchor) const noexcept;
+    void SendModuleAnchor(std::size_t item, widget_bridge::ModuleDrop const& drop) const noexcept;
     std::pair<double, double> ModuleSurfacePoint(ModuleView const& module, double x, double y) const noexcept;
     int HitTest(double xDip, double yDip) const noexcept;
     void Send(InputEvent input, int item, double xDip = 0, double yDip = 0) const noexcept;
@@ -155,7 +155,7 @@ private:
     std::function<void()> m_cancelDrag;
     std::function<void(wchar_t const*)> m_traceDrag;
     std::function<int(std::size_t, double)> m_previewModuleDrag;
-    std::function<int(std::size_t)> m_commitModuleDrag;
+    std::function<widget_bridge::ModuleDrop(std::size_t)> m_commitModuleDrag;
     std::function<void(std::size_t)> m_cancelModuleDrag;
     bool m_individual = false, m_moduleDragEnabled = false;
     bool m_loggedFirstDragMove = false, m_pointerCaptureSucceeded = false;

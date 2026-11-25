@@ -57,6 +57,31 @@ constexpr bool DecodeInput(std::uint32_t packed, InputKind& kind, int& item) noe
     return true;
 }
 
+struct ModuleDrop {
+    std::int32_t anchor = -1;
+    std::int32_t targetItem = -1;
+    bool before = false;
+};
+
+constexpr std::uint32_t EncodeModuleDrop(std::int32_t anchor, std::int32_t targetItem, bool before) noexcept {
+    if (anchor < kMinGridAnchor || anchor >= static_cast<std::int32_t>(kMaxGridColumns) ||
+        targetItem < -1 || targetItem >= static_cast<std::int32_t>(kMaxItems)) return 0;
+    return static_cast<std::uint16_t>(static_cast<std::int16_t>(anchor)) |
+           (static_cast<std::uint32_t>(targetItem + 1) << 16) |
+           (before && targetItem >= 0 ? 1u << 23 : 0u);
+}
+
+constexpr bool DecodeModuleDrop(std::uint32_t packed, ModuleDrop& drop) noexcept {
+    if (packed & 0xff000000u) return false;
+    const auto target = static_cast<int>((packed >> 16) & 0x7fu) - 1;
+    const bool before = (packed & (1u << 23)) != 0;
+    const int anchor = static_cast<std::int16_t>(packed & 0xffffu);
+    if (anchor < kMinGridAnchor || anchor >= static_cast<int>(kMaxGridColumns) ||
+        target >= static_cast<int>(kMaxItems) || (before && target < 0)) return false;
+    drop = {anchor, target, before};
+    return true;
+}
+
 constexpr bool DragAnchorRoundTrips(int item) noexcept {
     const auto packed = EncodeInput(InputKind::DragCommit, item);
     InputKind kind{};

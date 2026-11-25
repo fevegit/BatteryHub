@@ -186,8 +186,6 @@ const ID_VERSIONS: usize = 11;
 const ID_DASHBOARD: usize = 12;
 #[cfg(feature = "experimental-xaml")]
 const ID_LOCK_WIDGET_POSITION: usize = 16;
-#[cfg(feature = "experimental-xaml")]
-const ID_RESET_WIDGET_POSITION: usize = 17;
 const ID_LAYOUT_GROUPED: usize = 14;
 const ID_LAYOUT_INDIVIDUAL: usize = 15;
 
@@ -216,6 +214,17 @@ const ID_HEIGHT_UP: usize = 116;
 const ID_HEIGHT_DOWN: usize = 117;
 const HEIGHT_MAX: i32 = 40;
 const HEIGHT_OFFSETS: [i32; 7] = [-15, -10, -5, 0, 5, 10, 15];
+
+#[cfg(feature = "experimental-xaml")]
+fn xaml_compatible(
+    icons_mode: bool,
+    vertical: bool,
+    fallback: bool,
+    primary_hidden: bool,
+) -> bool {
+    // Traditional horizontal offsets stay saved for fallback; XAML position is the native slot.
+    !icons_mode && !vertical && !fallback && !primary_hidden
+}
 /// "Language": Windows' language, create a new one, open the folder, or ID_LANG_FIRST + i.
 const ID_LANG_AUTO: usize = 120;
 const ID_LANG_NEW: usize = 121;
@@ -471,6 +480,8 @@ struct App {
     xaml_hover_rects: Vec<(i32, i32, usize)>,
     #[cfg(feature = "experimental-xaml")]
     xaml_device_ids: Vec<u64>,
+    #[cfg(feature = "experimental-xaml")]
+    xaml_device_keys: Vec<String>,
     #[cfg(feature = "experimental-xaml")]
     xaml_device_anchors: Vec<i32>,
     #[cfg(feature = "experimental-xaml")]
@@ -1234,6 +1245,7 @@ impl App {
         let dpi = unsafe { GetDpiForWindow(self.taskbar) }.max(48);
         self.xaml_rects.clear();
         self.xaml_device_ids.clear();
+        self.xaml_device_keys.clear();
         self.xaml_device_anchors.clear();
         for &(left, right, visible_index) in &self.hits {
             let Some(device) = self.visible_at(visible_index) else { continue };
@@ -1244,10 +1256,11 @@ impl App {
             let anchor = *self.xaml_saved_anchors.entry(key.clone()).or_insert_with(|| settings::widget_anchor(SETTINGS_KEY, &key));
             self.xaml_rects.push(batteryhub::experimental_xaml::Rect { left, top: 0, right, bottom: self.size.cy });
             self.xaml_device_ids.push(xaml_device_id(&key));
+            self.xaml_device_keys.push(key);
             self.xaml_device_anchors.push(anchor);
         }
         let pixels = if self.hovered == self.strip { &self.lit } else { &self.pixels };
-        let compatible = !self.icons_mode && !self.vertical && !self.fallback && !self.primary_hidden && self.offset == 0;
+        let compatible = xaml_compatible(self.icons_mode, self.vertical, self.fallback, self.primary_hidden);
         self.xaml.set_requested(compatible);
         let _ = self.xaml.publish(
             pixels,
@@ -1268,9 +1281,8 @@ impl App {
 
     #[cfg(feature = "experimental-xaml")]
     fn sync_xaml_presentation(&mut self) {
-        // The native slot is fixed by Windows. Keep legacy offsets and secondary-only
-        // placement functional by returning to the traditional strip for those choices.
-        let compatible = !self.icons_mode && !self.vertical && !self.fallback && !self.primary_hidden && self.offset == 0;
+        // XAML uses the verified native slot; legacy horizontal offsets remain stored for fallback.
+        let compatible = xaml_compatible(self.icons_mode, self.vertical, self.fallback, self.primary_hidden);
         self.xaml.set_requested(compatible);
         let ready = self.xaml.ready_slot();
         if let Some(slot) = ready.filter(|_| compatible) {
@@ -3226,7 +3238,21 @@ impl App {
 
     /// While dragging: `a` takes the place of `b`, the devices between shift by one (saved).
     fn move_device(&mut self, a: &str, b: &str) {
-        self.saved_order = settings::moved(&self.order, &self.saved_order, a, b);
+        if a == b { return; }
+        self.save_device_order(settings::moved(&self.order, &self.saved_order, a, b));
+    }
+
+    #[cfg(feature = "experimental-xaml")]
+    fn move_device_relative(&mut self, a: &str, b: &str, after: bool) -> bool {
+        if a == b { return false; }
+        let order = settings::moved_relative(&self.order, &self.saved_order, a, b, after);
+        if order == self.saved_order { return false; }
+        self.save_device_order(order);
+        true
+    }
+
+    fn save_device_order(&mut self, order: Vec<String>) {
+        self.saved_order = order;
         settings::set_order(SETTINGS_KEY, &self.saved_order);
         settings::apply_order(&mut self.order, &self.saved_order);
         self.reordered = true;
@@ -4156,14 +4182,15 @@ unsafe fn show_menu() {
                 &windows::core::HSTRING::from(tr("Background behind taskbar text (for translucent taskbars)")),
             );
             #[cfg(feature = "experimental-xaml")]
-            {
-                let (locked, integrated) = with_app(|a| (a.xaml_position_locked, a.xaml_ready)).unwrap_or((true, false));
-                let enabled = if integrated { MF_ENABLED } else { MF_GRAYED };
-                let _ =
-                    AppendMenuW(menu, MF_STRING | check(locked) | enabled, ID_LOCK_WIDGET_POSITION, &windows::core::HSTRING::from(tr("Lock widget position")));
-                let _ = AppendMenuW(menu, MF_STRING | enabled, ID_RESET_WIDGET_POSITION, &windows::core::HSTRING::from(tr("Reset widget position")));
+            let xaml_ready = with_app(|a| a.xaml_ready).unwrap_or(false);
+            #[cfg(not(feature = "experimental-xaml"))]
+            let xaml_ready = false;
+            #[cfg(feature = "experimental-xaml")]
+            if xaml_ready {
+                let locked = with_app(|a| a.xaml_position_locked).unwrap_or(true);
+                let _ = AppendMenuW(menu, MF_STRING | check(locked), ID_LOCK_WIDGET_POSITION, &windows::core::HSTRING::from(tr("Lock widget position")));
             }
-            if let Ok(sub) = CreatePopupMenu() {
+            if !xaml_ready && let Ok(sub) = CreatePopupMenu() {
                 let mut checked = ID_POSITION_CUSTOM;
                 for (i, px) in POSITION_OFFSETS.iter().enumerate() {
                     let label = if *px == 0 { tr("Next to the notification area") } else { trf("{px} px to the left", &[("px", &px.to_string())]) };
@@ -4390,23 +4417,6 @@ unsafe fn show_menu() {
                     with_app(|a| {
                         a.xaml_position_locked = !a.xaml_position_locked;
                         save_dword("LockWidgetPosition", a.xaml_position_locked as u32);
-                        a.publish_xaml();
-                    });
-                }
-                #[cfg(feature = "experimental-xaml")]
-                ID_RESET_WIDGET_POSITION => {
-                    with_app(|a| {
-                        if a.xaml_individual {
-                            for (key, status) in &a.shown {
-                                if status.is_some() {
-                                    let _ = settings::set_widget_anchor(SETTINGS_KEY, key, -1);
-                                    a.xaml_saved_anchors.insert(key.clone(), -1);
-                                }
-                            }
-                        } else {
-                            batteryhub::util::reg_delete_value(SETTINGS_KEY, "WidgetGridAnchor");
-                            a.xaml_grid_column = -1;
-                        }
                         a.publish_xaml();
                     });
                 }
@@ -5008,14 +5018,25 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                         }
                     }
                     11 if index.is_some() => {
-                        let anchor = lp.0 as i32;
+                        let drop = lp.0 as u32;
+                        let anchor = (drop as u16 as i16) as i32;
+                        let target = ((drop >> 16) & 0x7f) as usize;
+                        let after = drop & (1 << 23) == 0;
                         if (-4097..4096).contains(&anchor) {
                             with_app(|a| {
-                                let key = a.shown.get(index.unwrap()).and_then(|(key, status)| status.as_ref().map(|_| key.clone()));
-                                if let Some(key) = key {
-                                    if settings::set_widget_anchor(SETTINGS_KEY, &key, anchor) {
-                                        a.xaml_saved_anchors.insert(key, anchor);
-                                        a.publish_xaml();
+                                let source = a.xaml_device_keys.get(index.unwrap()).cloned();
+                                let destination = target.checked_sub(1).and_then(|i| a.xaml_device_keys.get(i)).cloned();
+                                if let Some(source) = source {
+                                    let anchor_changed = a.xaml_saved_anchors.get(&source).copied() != Some(anchor);
+                                    let anchor_saved = anchor_changed && settings::set_widget_anchor(SETTINGS_KEY, &source, anchor);
+                                    if anchor_saved {
+                                        a.xaml_saved_anchors.insert(source.clone(), anchor);
+                                    }
+                                    let order_changed = destination.as_deref().is_some_and(|target| {
+                                        a.move_device_relative(&source, target, after)
+                                    });
+                                    if anchor_saved && !order_changed {
+                                        a.paint();
                                     }
                                 }
                             });
@@ -5419,6 +5440,23 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "experimental-xaml")]
+    #[test]
+    fn saved_pixel_offsets_do_not_disable_xaml_or_height_adjustment() {
+        // Legacy horizontal and vertical pixel preferences are deliberately not eligibility gates.
+        assert!(xaml_compatible(false, false, false, false));
+        assert!(!xaml_compatible(true, false, false, false));
+        assert!(!xaml_compatible(false, true, false, false));
+        assert!(!xaml_compatible(false, false, true, false));
+        assert!(!xaml_compatible(false, false, false, true));
+    }
+
+    #[cfg(feature = "experimental-xaml")]
+    #[test]
+    fn xaml_resumes_after_fallback_with_legacy_offsets_preserved() {
+        assert!(xaml_compatible(false, false, false, false));
+    }
 
     #[test]
     fn vertical_taskbar_column() {
