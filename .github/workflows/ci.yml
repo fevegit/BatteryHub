@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.99.0
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -20,8 +20,8 @@ jobs:
             .
             installer
 
-      - name: Unit tests (drivers, settings, removal rules)
-        run: cargo test --release --lib
+      - name: Rust tests
+        run: cargo test --locked
 
       - name: Build the program
         run: cargo build --release --bins
@@ -30,10 +30,18 @@ jobs:
         shell: pwsh
         run: |
           $env:BH_PAYLOAD_DIR = Join-Path $PWD 'target\release'
-          cargo test --release --manifest-path installer/Cargo.toml
-          cargo build --release --manifest-path installer/Cargo.toml
+          cargo test --manifest-path installer/Cargo.toml --locked
+      - name: Build release package and portable archive
+        shell: pwsh
+        run: ./build-release.ps1
+      - name: Audit locked dependencies
+        shell: pwsh
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit
+          cargo audit --file installer/Cargo.lock
 
       - uses: actions/upload-artifact@v7
         with:
-          name: BatteryHub-Taskbar-Setup
-          path: installer/target/release/BatteryHub-Taskbar-Setup.exe
+          name: BatteryHub-windows-x64
+          path: release/*
