@@ -9,14 +9,14 @@ if (-not $env:CARGO_TARGET_DIR -and $PSScriptRoot.Length -gt 100) {
     $env:CARGO_TARGET_DIR = Join-Path $env:TEMP 'batteryhub-target'
 }
 
-cargo build --release --bins
+cargo build --release --bins --locked
 if ($LASTEXITCODE) { throw 'cargo build failed' }
 
 $target = (cargo metadata --format-version 1 --no-deps | ConvertFrom-Json).target_directory
 $release = Join-Path $target 'release'
 
 $env:BH_PAYLOAD_DIR = $release
-cargo build --release --manifest-path installer\Cargo.toml
+cargo build --release --manifest-path installer\Cargo.toml --locked
 if ($LASTEXITCODE) { throw 'setup build failed' }
 
 # The setup is its own cargo project, so it may build into a different target directory.
@@ -30,7 +30,13 @@ New-Item -ItemType Directory release | Out-Null
 foreach ($e in 'Taskbar') {
     Copy-Item (Join-Path $setupRelease "BatteryHub-$e-Setup.exe") "release\BatteryHub-$e-Setup-$label.exe"
 }
-Get-ChildItem release\*.exe | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
+$portable = Join-Path $target 'portable-stage'
+New-Item -ItemType Directory -Force $portable | Out-Null
+Copy-Item (Join-Path $release 'batteryhub-taskbar.exe') (Join-Path $portable 'BatteryHub.exe')
+Copy-Item LICENSE, README.md -Destination $portable
+$portableZip = "release\BatteryHub-Portable-$label.zip"
+Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $portableZip -CompressionLevel Optimal
+Get-ChildItem release\*.exe, release\*.zip | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
     Set-Content release\SHA256SUMS.txt -Encoding ascii
 
 # With a release-signing key (scripts\new-signing-key.ps1), SHA256SUMS.txt is signed: programs

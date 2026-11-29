@@ -3943,7 +3943,7 @@ fn refresh_on_change() -> bool {
 
 /// Check for updates when BatteryHub starts (default off).
 fn auto_update() -> bool {
-    batteryhub::util::reg_get_dword(SETTINGS_KEY, "AutoCheckUpdates").unwrap_or(0) != 0
+    batteryhub::update::UPDATES_ENABLED && batteryhub::util::reg_get_dword(SETTINGS_KEY, "AutoCheckUpdates").unwrap_or(0) != 0
 }
 
 /// With the automatic check: install a new version in the background without asking (default off).
@@ -4462,25 +4462,21 @@ unsafe fn show_menu() {
                     &windows::core::HSTRING::from(tr("Automatically start with Windows")),
                 );
                 #[cfg(not(feature = "experimental-xaml"))]
-                let _ = AppendMenuW(application_menu, MF_STRING | check(auto_update()), ID_AUTO_UPDATE, &windows::core::HSTRING::from(tr("Automatically check for updates")));
-                #[cfg(not(feature = "experimental-xaml"))]
-                let _ = AppendMenuW(
-                    application_menu,
-                    MF_STRING | check(silent_install()) | if auto_update() { MF_ENABLED } else { MF_GRAYED },
-                    ID_SILENT_UPDATE,
-                    &windows::core::HSTRING::from(tr("Install updates silently")),
-                );
-                #[cfg(not(feature = "experimental-xaml"))]
-                {
+                if batteryhub::update::UPDATES_ENABLED {
+                    let _ = AppendMenuW(application_menu, MF_STRING | check(auto_update()), ID_AUTO_UPDATE, &windows::core::HSTRING::from(tr("Automatically check for updates")));
+                    let _ = AppendMenuW(
+                        application_menu,
+                        MF_STRING | check(silent_install()) | if auto_update() { MF_ENABLED } else { MF_GRAYED },
+                        ID_SILENT_UPDATE,
+                        &windows::core::HSTRING::from(tr("Install updates silently")),
+                    );
                     let busy = UPDATE_BUSY.load(std::sync::atomic::Ordering::Relaxed);
                     let label = if busy { tr("Checking for updates...") } else { tr("Check for updates...") };
                     let _ = AppendMenuW(application_menu, MF_STRING | if busy { MF_GRAYED } else { MF_ENABLED }, ID_CHECK_UPDATES, &windows::core::HSTRING::from(label));
                     icons.set(application_menu, ID_CHECK_UPDATES as u32, false, ui::glyph::DOWNLOAD);
+                    let _ = AppendMenuW(application_menu, MF_STRING, ID_VERSIONS, &windows::core::HSTRING::from(tr("Install another version...")));
+                    icons.set(application_menu, ID_VERSIONS as u32, false, ui::glyph::HISTORY);
                 }
-                #[cfg(not(feature = "experimental-xaml"))]
-                let _ = AppendMenuW(application_menu, MF_STRING, ID_VERSIONS, &windows::core::HSTRING::from(tr("Install another version...")));
-                #[cfg(not(feature = "experimental-xaml"))]
-                icons.set(application_menu, ID_VERSIONS as u32, false, ui::glyph::HISTORY);
                 let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, application_menu.0 as usize, &windows::core::HSTRING::from(tr("Application")));
             icons.set(menu, GetMenuItemCount(Some(menu)) as u32 - 1, true, ui::glyph::SETTINGS);
             }

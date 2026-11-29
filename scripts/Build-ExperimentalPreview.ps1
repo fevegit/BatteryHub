@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 try {
-    cargo +1.99.0-x86_64-pc-windows-msvc build --release --features experimental-xaml
+    cargo +1.99.0-x86_64-pc-windows-msvc build --release --locked --features experimental-xaml
     if ($LASTEXITCODE -ne 0) { throw "Cargo build failed: $LASTEXITCODE" }
     $candidate = Join-Path $root 'target\xaml-preview\candidate'
     $run = Join-Path $candidate 'run'
@@ -18,7 +18,7 @@ try {
     $env:BH_PORTABLE_SUPERVISOR = Join-Path $run 'BatteryHub-Experimental-Supervisor.exe'
     $env:BH_PORTABLE_HOST = Join-Path $hostDir 'BatteryHubTaskbarHostTest.exe'
     $env:BH_PORTABLE_ADAPTER = Join-Path $hostDir 'BatteryHubExplorerXamlAdapter.dll'
-    cargo +1.99.0-x86_64-pc-windows-msvc build --release --features portable-xaml --bin batteryhub-portable
+    cargo +1.99.0-x86_64-pc-windows-msvc build --release --locked --features portable-xaml --bin batteryhub-portable
     if ($LASTEXITCODE -ne 0) { throw "Portable wrapper build failed: $LASTEXITCODE" }
     $portable = Join-Path $root 'target\portable'
     New-Item -ItemType Directory -Force -Path $portable | Out-Null

@@ -22,6 +22,8 @@ use windows::core::{HSTRING, PCWSTR};
 
 /// GitHub repository the updates come from (owner/name).
 pub const REPO: &str = "ferloom/Wireless-Device-Battery-Monitor";
+/// Keep all remote release access off until the official project repository and trust key are set.
+pub const UPDATES_ENABLED: bool = false;
 /// Prefix of the setup file in a release ("BatteryHub-Taskbar-Setup-v1.1.exe").
 const SETUP_PREFIX: &str = "BatteryHub-Taskbar-Setup-";
 /// Largest download accepted (the setup is about 1 MB).
@@ -52,6 +54,9 @@ pub enum Check {
 
 /// Asks GitHub for the latest release and compares it with this build. Blocking (a second or so).
 pub fn check() -> Check {
+    if !UPDATES_ENABLED {
+        return Check::Failed("Remote updates are disabled until the official repository is configured.".into());
+    }
     match latest_release() {
         Ok(r) if crate::install::version_cmp(&r.version, crate::install::VERSION).is_gt() => Check::Available(r),
         Ok(r) => Check::UpToDate { latest: r.version },
@@ -66,6 +71,9 @@ fn latest_release() -> Result<Release, String> {
 
 /// Every release that has a setup, newest first (for installing a chosen, also older, version).
 pub fn list_releases() -> Result<Vec<Release>, String> {
+    if !UPDATES_ENABLED {
+        return Err("Remote updates are disabled until the official repository is configured.".into());
+    }
     let body = http_get(&format!("https://api.github.com/repos/{REPO}/releases?per_page=50"))?;
     let text = String::from_utf8_lossy(&body);
     let mut out: Vec<Release> = split_objects(&text).iter().filter_map(|o| parse_release(o)).collect();
@@ -206,6 +214,9 @@ pub fn download(r: &Release) -> Result<Verified, String> {
         return Err("the release's setup is not on this project's GitHub release page".into());
     }
     let sums_url = r.sums_url.as_ref().ok_or("the release has no SHA256SUMS.txt, so the setup cannot be verified - it was not started")?;
+    if !UPDATES_ENABLED {
+        return Err("Remote updates are disabled until the official repository is configured.".into());
+    }
     let sums_raw = http_get(sums_url)?;
     if let Some(key) = release_key() {
         let sig_url = r.sig_url.as_ref().ok_or("the release is not signed (no SHA256SUMS.txt.sig) - the setup was not started")?;
@@ -317,6 +328,9 @@ pub fn trusted_host(host: &str) -> bool {
 /// HTTPS GET. Redirects are followed by WinHTTP but never to plain HTTP, and the final address
 /// must be on one of GitHub's hosts. Errors on non-200 answers and on bodies over MAX_BODY.
 pub fn http_get(url: &str) -> Result<Vec<u8>, String> {
+    if !UPDATES_ENABLED {
+        return Err("Remote updates are disabled until the official repository is configured.".into());
+    }
     let rest = url.strip_prefix("https://").ok_or("only https URLs are used")?;
     let (host, path) = rest.split_once('/').map(|(h, p)| (h, format!("/{p}"))).unwrap_or((rest, "/".into()));
     if !trusted_host(host) {
@@ -402,6 +416,14 @@ pub fn http_get(url: &str) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remote_updates_stay_disabled_until_repository_and_trust_are_configured() {
+        assert!(!UPDATES_ENABLED);
+        assert!(matches!(check(), Check::Failed(_)));
+        assert!(list_releases().is_err());
+        assert!(http_get("https://api.github.com/repos/example/example/releases").is_err());
+    }
 
     const SAMPLE: &str = r#"{
       "html_url": "https://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/tag/v1.5",
