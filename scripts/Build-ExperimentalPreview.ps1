@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 try {
-    cargo +1.99.0-x86_64-pc-windows-msvc build --release --locked --features experimental-xaml
+    cargo +1.99.0-x86_64-pc-windows-msvc build --release --locked --features portable-xaml --bin batteryhub-taskbar --bin batteryhub-experimental-supervisor
     if ($LASTEXITCODE -ne 0) { throw "Cargo build failed: $LASTEXITCODE" }
     $candidate = Join-Path $root 'target\xaml-preview\candidate'
     $run = Join-Path $candidate 'run'
