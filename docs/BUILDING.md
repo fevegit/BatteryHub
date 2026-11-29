@@ -4,9 +4,9 @@
 
 - Windows x64 and Rust 1.99.0 MSVC toolchain.
 - Visual Studio 2022 C++ Build Tools for the experimental XAML adapter.
-- PowerShell for the maintainer scripts.
+- PowerShell for maintainer scripts.
 
-## Tests and release files
+## Tests and stable release files
 
 ```powershell
 cargo +1.99.0-x86_64-pc-windows-msvc test --locked
@@ -15,11 +15,14 @@ cargo +1.99.0-x86_64-pc-windows-msvc test --manifest-path installer/Cargo.toml -
 ./build-release.ps1
 ```
 
-`build-release.ps1` produces the graphical setup EXE, a portable ZIP containing
-`BatteryHub.exe`, `README.md`, and `LICENSE`, and `release/SHA256SUMS.txt`.
-It does not sign releases unless a maintainer has deliberately provisioned the
-local signing key. Never commit private signing material.
+`build-release.ps1` produces the setup EXE, stable tray-only portable ZIP, and `release/SHA256SUMS.txt`. It signs the manifest only when the maintainer has deliberately provisioned a release key. Never commit private signing material. Remote release access remains disabled until the official repository and public key are configured.
 
-`scripts/Build-ExperimentalPreview.ps1` builds the optional native bridge and
-portable experimental wrapper; it is not the stable installer. Do not publish
-or install that preview without the required hardware and exact-build review.
+## Experimental native preview
+
+Run `scripts/Build-ExperimentalPreview.ps1`, then package the resulting bundled `BatteryHub-Central.exe` without launching it:
+
+```powershell
+./scripts/Package-ExperimentalPreview.ps1 -OutputDirectory C:\path\to\fresh-output
+```
+
+The separate ZIP is experimental and portable only. It contains the embedded native host/adapter wrapper, metadata and compatibility notes; no installer, updater or PDB. Exact OS/taskbar gates remain in force. It is not the stable tray package.
