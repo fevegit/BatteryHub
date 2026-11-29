@@ -54,7 +54,10 @@ pub fn poll(ctx: &mut PollContext) {
     if ctx.is_claimed(VID, PID) {
         return;
     }
-    let colls = ctx.find(VID, PID, |c| c.page() == 0xFF32 && c.usage() == 0x0074 && c.iface == 8 && c.in_len() as usize == LEN && c.out_len() as usize == LEN);
+    // Windows does not guarantee that every HID interface path exposes an MI_xx
+    // component. Match the original BatteryHub's collection identity (the PID,
+    // usage and report sizes are the protocol boundary), not the parsed path field.
+    let colls = ctx.find(VID, PID, |c| c.page() == 0xFF32 && c.usage() == 0x0074 && c.in_len() as usize == LEN && c.out_len() as usize == LEN);
     if colls.is_empty() {
         return;
     }
@@ -120,5 +123,17 @@ mod tests {
         let mut bad = r;
         bad[1] = 0x0D; // unrelated mixer/volume event
         assert_eq!(parse(&bad), None);
+    }
+
+    #[test]
+    fn astro_collection_identity_does_not_depend_on_path_interface_number() {
+        let collection = |iface| HidColl { iface, usage_page: 0xFF32, usage_id: 0x0074,
+            input_len: LEN as u16, output_len: LEN as u16, ..Default::default() };
+        let matches_protocol = |c: &HidColl| c.page() == 0xFF32 && c.usage() == 0x0074
+            && c.in_len() as usize == LEN && c.out_len() as usize == LEN;
+        assert!(matches_protocol(&collection(8)));
+        assert!(matches_protocol(&collection(-1)));
+        assert!(!matches_protocol(&HidColl { usage_page: 0xFF32, usage_id: 0x0075,
+            input_len: LEN as u16, output_len: LEN as u16, ..Default::default() }));
     }
 }

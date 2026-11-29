@@ -153,7 +153,10 @@ fn add_or_merge(ctx: &mut PollContext, mut s: DeviceStatus, prod: &Product, vid:
 
 fn battery_collection(vid: u16, c: &HidColl) -> bool {
     if vid == 0x3710 {
-        c.page() == 0xFF02 && c.usage() == 0x0002 && c.iface == 1 && c.in_len() as usize == LEN && c.out_len() as usize == LEN
+        // HID interface numbering is not reliably present in all Windows device
+        // paths. Keep the dedicated battery usage and exact frame size as the
+        // selector; the protocol checksum and echoed command validate replies.
+        c.page() == 0xFF02 && c.usage() == 0x0002 && c.in_len() as usize == LEN && c.out_len() as usize == LEN
     } else {
         c.page() >= 0xFF00 && c.in_len() as usize == LEN && c.out_len() as usize == LEN
     }
@@ -273,7 +276,8 @@ mod tests {
         let coll =
             |iface, page, usage| HidColl { iface, usage_page: page, usage_id: usage, input_len: LEN as u16, output_len: LEN as u16, ..Default::default() };
         assert!(battery_collection(0x3710, &coll(1, 0xFF02, 0x0002)));
-        assert!(!battery_collection(0x3710, &coll(2, 0xFF02, 0x0002)));
+        assert!(battery_collection(0x3710, &coll(2, 0xFF02, 0x0002)));
+        assert!(battery_collection(0x3710, &coll(-1, 0xFF02, 0x0002)));
         assert!(!battery_collection(0x3710, &coll(1, 0xFF03, 0x0002)));
         assert!(!battery_collection(0x3710, &coll(1, 0xFF02, 0x0003)));
         assert!(battery_collection(0x3554, &coll(2, 0xFF03, 0x0002)));
