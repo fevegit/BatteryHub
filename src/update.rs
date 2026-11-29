@@ -218,13 +218,11 @@ pub fn download(r: &Release) -> Result<Verified, String> {
         return Err("Remote updates are disabled until the official repository is configured.".into());
     }
     let sums_raw = http_get(sums_url)?;
-    if let Some(key) = release_key() {
-        let sig_url = r.sig_url.as_ref().ok_or("the release is not signed (no SHA256SUMS.txt.sig) - the setup was not started")?;
-        let sig = http_get(sig_url)?;
-        if !verify_signature(&sums_raw, &decode_sig(&sig).ok_or("the release signature is damaged")?, &key) {
-            return Err("the release signature does not match this program's release key - the setup was not started".into());
-        }
-    }
+    let key = release_key()
+        .ok_or("no official release-signing key is configured; the update was not started")?;
+    let sig_url = r.sig_url.as_ref().ok_or("the release is not signed (no SHA256SUMS.txt.sig) - the setup was not started")?;
+    let sig = http_get(sig_url)?;
+    verify_release_signature(&sums_raw, &sig, Some(key))?;
     let sums = String::from_utf8_lossy(&sums_raw).to_string();
     let expected = expected_hash(&sums, &r.setup_name).ok_or("the release's SHA256SUMS.txt does not list the setup")?;
     let data = http_get(&r.setup_url)?;
@@ -278,6 +276,15 @@ fn hex_bytes(s: &str) -> Option<Vec<u8>> {
 /// The release-signing public key (X || Y) built into this program, if any.
 pub fn release_key() -> Option<[u8; 64]> {
     RELEASE_KEY_HEX.and_then(hex_bytes).and_then(|v| v.try_into().ok())
+}
+
+fn verify_release_signature(sums: &[u8], signature: &[u8], key: Option<[u8; 64]>) -> Result<(), String> {
+    let key = key.ok_or("no official release-signing key is configured; the update was not started")?;
+    let signature = decode_sig(signature).ok_or("the release signature is damaged")?;
+    if !verify_signature(sums, &signature, &key) {
+        return Err("the release signature does not match this program's release key - the setup was not started".into());
+    }
+    Ok(())
 }
 
 /// SHA256SUMS.txt.sig: the 64-byte signature (r || s), raw or as hex text.
@@ -535,6 +542,12 @@ mod tests {
             let hex: String = sig.iter().map(|b| format!("{b:02x}")).collect();
             assert_eq!(decode_sig(hex.as_bytes()), Some(sig));
         }
+    }
+
+    #[test]
+    fn release_checksums_cannot_be_accepted_without_a_trust_key() {
+        let error = verify_release_signature(b"checksum list", b"", None).unwrap_err();
+        assert!(error.contains("no official release-signing key is configured"));
     }
 
     #[test]

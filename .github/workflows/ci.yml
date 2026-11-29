@@ -2,6 +2,9 @@
 # The setup is built with the freshly built program embedded and uploaded as an artifact.
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
   pull_request:
@@ -24,7 +27,7 @@ jobs:
         run: cargo test --locked
 
       - name: Build the program
-        run: cargo build --release --bins
+        run: cargo build --release --bins --locked
 
       - name: Build and test the setup
         shell: pwsh
