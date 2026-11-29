@@ -233,3 +233,6 @@ Taskbar = Barra de tareas
 {name}: fully charged = {name}: carga completa
 Show remaining time on the taskbar = Mostrar el tiempo restante en la barra de tareas
 Hide widget when no visible devices = Ocultar el widget cuando no haya dispositivos visibles
+
+Among app icons = Entre los iconos de aplicaciones
+Original position (notification area) = Posición original (área de notificación)

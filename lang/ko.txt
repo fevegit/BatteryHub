@@ -233,3 +233,6 @@ Off = Off
 Show remaining time on the taskbar = Show remaining time on the taskbar
 Taskbar = Taskbar
 {name}: fully charged = {name}: fully charged
+
+Among app icons = 앱 아이콘 사이
+Original position (notification area) = 원래 위치(알림 영역)

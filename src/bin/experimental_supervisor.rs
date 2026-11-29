@@ -1,7 +1,7 @@
 #![windows_subsystem = "windows"]
 
 //! Small, event-driven launcher for the isolated XAML preview. It owns the app and native host
-//! lifetimes, and restores a stable BatteryHub only if it had to close one before starting.
+//! lifetimes without touching another BatteryHub instance.
 
 use std::{
     fs::{self, OpenOptions},
@@ -17,10 +17,10 @@ use windows::{
     Win32::{
         Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, LPARAM, WAIT_OBJECT_0, WPARAM},
         System::Threading::{
-            CREATE_NO_WINDOW, CreateMutexW, INFINITE, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, ReleaseMutex,
+            CREATE_NO_WINDOW, CreateMutexW, INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, ReleaseMutex,
             WaitForMultipleObjects, WaitForSingleObject,
         },
-        UI::WindowsAndMessaging::{FindWindowExW, GetWindowThreadProcessId, PostMessageW, WM_CLOSE},
+        UI::WindowsAndMessaging::{FindWindowExW, PostMessageW, WM_CLOSE},
     },
     core::{HSTRING, w},
 };
@@ -58,53 +58,6 @@ fn log(profile: &Path, message: &str) {
 fn chrono_lite_timestamp() -> String {
     // Keep the helper dependency-free; the native host writes precise UTC timestamps.
     format!("unix_ms={}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis())
-}
-
-fn stable_exe() -> Result<PathBuf, String> {
-    let local = std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA is unavailable")?;
-    Ok(PathBuf::from(local).join("Programs\\BatteryHub\\Taskbar\\batteryhub-taskbar.exe"))
-}
-
-fn owned_windows(class: &str) -> Vec<(u32, windows::Win32::Foundation::HWND)> {
-    let class = HSTRING::from(class);
-    let mut result = Vec::new();
-    let mut after = None;
-    loop {
-        let Ok(hwnd) = (unsafe { FindWindowExW(None, after, &class, None) }) else { break };
-        if hwnd.0.is_null() {
-            break;
-        }
-        after = Some(hwnd);
-        let mut pid = 0;
-        unsafe {
-            GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        }
-        if pid != 0 {
-            result.push((pid, hwnd));
-        }
-    }
-    result
-}
-
-fn ask_stable_to_close(exe: &Path, profile: &Path) -> Result<bool, String> {
-    let processes = batteryhub::install::processes_running(exe);
-    if processes.len() > 1 {
-        return Err("multiple stable BatteryHub processes are running".into());
-    }
-    let Some(&pid) = processes.first() else { return Ok(false) };
-    let hwnd = owned_windows("BatteryHub.Taskbar.Main")
-        .into_iter()
-        .find_map(|(window_pid, hwnd)| (window_pid == pid).then_some(hwnd))
-        .ok_or("stable BatteryHub is running but its main window was not found; refusing HID overlap")?;
-    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, false, pid) }
-        .map_err(|e| format!("cannot wait for stable BatteryHub: {e}"))?;
-    let process = KernelHandle(process);
-    unsafe { PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)) }.map_err(|e| format!("cannot request stable BatteryHub to close: {e}"))?;
-    if unsafe { WaitForSingleObject(process.0, 20_000) } != WAIT_OBJECT_0 {
-        return Err("stable BatteryHub did not close within 20 seconds; preview was not started".into());
-    }
-    log(profile, "stable instance closed before preview startup");
-    Ok(true)
 }
 
 fn send_close(class: &str) {
@@ -196,10 +149,10 @@ fn wait_app_and_host(app: &mut Child, host: Option<&mut Child>) -> Result<(), St
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     if args.next().as_deref() == Some("--stop") {
-        send_close("BatteryHub.Experimental.Taskbar.Main");
+        send_close("BatteryHub.Experimental.Central.Taskbar.Main");
         return Ok(());
     }
-    let mutex = unsafe { CreateMutexW(None, true, w!("Local\\BatteryHub.Experimental.PreviewSupervisor.v1")) }
+    let mutex = unsafe { CreateMutexW(None, true, w!("Local\\BatteryHub.Experimental.CentralPreviewSupervisor.v1")) }
         .map_err(|e| format!("cannot create preview supervisor mutex: {e}"))?;
     let mutex = KernelHandle(mutex);
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
@@ -208,17 +161,7 @@ fn run() -> Result<(), String> {
 
     let (app_path, host_path, profile) = app_paths()?;
     fs::create_dir_all(profile.join("logs")).map_err(|e| e.to_string())?;
-    let stable = stable_exe()?;
-    let restore_stable = ask_stable_to_close(&stable, &profile)?;
-    let (mut app, mut host) = match start_preview(&app_path, &host_path, &profile) {
-        Ok(children) => children,
-        Err(error) => {
-            if restore_stable {
-                let _ = Command::new(stable).spawn();
-            }
-            return Err(error);
-        }
-    };
+    let (mut app, mut host) = start_preview(&app_path, &host_path, &profile)?;
     if host.is_some() {
         let _ = wait_for_host_start(&host_path, &profile, Duration::from_secs(90));
     }
@@ -226,13 +169,9 @@ fn run() -> Result<(), String> {
     let _ = app.wait();
     if let Some(host_child) = host.as_mut() {
         if !stop_native_host(&host_path, host_child) {
-            log(&profile, "native host did not stop; stable restart withheld to avoid taskbar state conflict");
-            return Err("native host did not detach; stable app was not restarted".into());
+            log(&profile, "native host did not stop; portable runtime files were retained");
+            return Err("native host did not detach; runtime files were retained".into());
         }
-    }
-    if restore_stable {
-        Command::new(&stable).spawn().map_err(|e| format!("cannot restore stable BatteryHub: {e}"))?;
-        log(&profile, "stable BatteryHub restored after preview exit");
     }
     unsafe {
         let _ = ReleaseMutex(mutex.0);

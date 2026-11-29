@@ -57,10 +57,22 @@ pub struct Edition {
 
 pub const TASKBAR: Edition = Edition {
     name: "BatteryHub Taskbar",
-    short: "Taskbar",
+    short: if cfg!(feature = "portable-xaml") {
+        "Taskbar-Central-Portable"
+    } else if cfg!(feature = "experimental-xaml") {
+        "Taskbar-Central"
+    } else {
+        "Taskbar"
+    },
     exe: "batteryhub-taskbar.exe",
-    settings_key: if cfg!(feature = "experimental-xaml") { r"Software\BatteryHub-Experimental\Taskbar" } else { r"Software\BatteryHub\Taskbar" },
-    window_class: if cfg!(feature = "experimental-xaml") { "BatteryHub.Experimental.Taskbar.Main" } else { "BatteryHub.Taskbar.Main" },
+    settings_key: if cfg!(feature = "portable-xaml") {
+        r"Software\BatteryHub-Central-Portable\Taskbar"
+    } else if cfg!(feature = "experimental-xaml") {
+        r"Software\BatteryHub-Central\Taskbar"
+    } else {
+        r"Software\BatteryHub\Taskbar"
+    },
+    window_class: if cfg!(feature = "experimental-xaml") { "BatteryHub.Experimental.Central.Taskbar.Main" } else { "BatteryHub.Taskbar.Main" },
     run_value: if cfg!(feature = "experimental-xaml") { None } else { Some("BatteryHub Taskbar") },
     description: "Battery levels of your wireless devices, right on the taskbar",
 };
@@ -547,6 +559,22 @@ mod tests {
         let v = super::file_version(&std::path::Path::new(&windir).join(r"System32\notepad.exe"));
         assert!(v.is_some_and(|v| v.split('.').count() >= 3));
         assert!(super::file_version(std::path::Path::new(r"C:\does\not\exist.exe")).is_none());
+    }
+}
+
+#[cfg(all(test, feature = "portable-xaml"))]
+mod portable_edition_tests {
+    use super::TASKBAR;
+
+    #[test]
+    fn portable_profile_is_separate_from_both_installed_editions() {
+        assert_eq!(TASKBAR.short, "Taskbar-Central-Portable");
+        assert_eq!(TASKBAR.settings_key, r"Software\BatteryHub-Central-Portable\Taskbar");
+        assert_eq!(TASKBAR.run_value, None);
+        assert_ne!(TASKBAR.short, "Taskbar-Central");
+        assert_ne!(TASKBAR.short, "Taskbar");
+        assert_ne!(TASKBAR.settings_key, r"Software\BatteryHub-Central\Taskbar");
+        assert_ne!(TASKBAR.settings_key, r"Software\BatteryHub\Taskbar");
     }
 }
 

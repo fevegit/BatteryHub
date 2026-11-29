@@ -10,6 +10,7 @@ default-run = "batteryhub-taskbar"
 [features]
 default = []
 experimental-xaml = []
+portable-xaml = ["experimental-xaml"]
 
 [lib]
 name = "batteryhub"
@@ -23,6 +24,11 @@ path = "src/bin/taskbar.rs"
 name = "batteryhub-experimental-supervisor"
 path = "src/bin/experimental_supervisor.rs"
 required-features = ["experimental-xaml"]
+
+[[bin]]
+name = "batteryhub-portable"
+path = "src/bin/portable_xaml.rs"
+required-features = ["portable-xaml"]
 
 [dependencies.windows]
 version = "0.62.2"

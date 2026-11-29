@@ -207,6 +207,8 @@ const ID_POSITION_CUSTOM: usize = 95;
 /// 10 px further left / right (any value, not only the listed ones).
 const ID_POSITION_LEFT: usize = 96;
 const ID_POSITION_RIGHT: usize = 97;
+const ID_POSITION_NATIVE_ORIGINAL: usize = 98;
+const ID_POSITION_NATIVE_CENTRAL: usize = 99;
 const POSITION_MAX: u32 = 1000;
 const POSITION_OFFSETS: [u32; 11] = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200];
 /// "Height on the taskbar": ID_HEIGHT_FIRST + i for HEIGHT_OFFSETS[i] (px, + = down).
@@ -234,12 +236,13 @@ const ID_LANG_FOLDER: usize = 122;
 const ID_LANG_FIRST: usize = 130;
 const ID_LANG_LAST: usize = 199;
 const _: () = assert!(
-    ID_POSITION_RIGHT < ID_HEIGHT_FIRST && ID_HEIGHT_DOWN < ID_LANG_AUTO && ID_HEIGHT_CUSTOM < ID_LANG_AUTO && ID_LANG_LAST < settings::MENU_BASE,
+    ID_POSITION_RIGHT < ID_POSITION_NATIVE_ORIGINAL && ID_POSITION_NATIVE_CENTRAL < ID_HEIGHT_FIRST &&
+        ID_HEIGHT_DOWN < ID_LANG_AUTO && ID_HEIGHT_CUSTOM < ID_LANG_AUTO && ID_LANG_LAST < settings::MENU_BASE,
     "menu ids overlap"
 );
 
 #[cfg(feature = "experimental-xaml")]
-pub const MAIN_CLASS: windows::core::PCWSTR = w!("BatteryHub.Experimental.Taskbar.Main");
+pub const MAIN_CLASS: windows::core::PCWSTR = w!("BatteryHub.Experimental.Central.Taskbar.Main");
 #[cfg(not(feature = "experimental-xaml"))]
 pub const MAIN_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Main");
 #[cfg(feature = "experimental-xaml")]
@@ -482,6 +485,10 @@ struct App {
     xaml_individual: bool,
     #[cfg(feature = "experimental-xaml")]
     xaml_position_locked: bool,
+    #[cfg(feature = "experimental-xaml")]
+    xaml_central_position: bool,
+    #[cfg(feature = "experimental-xaml")]
+    xaml_app_gap: i32,
     #[cfg(feature = "experimental-xaml")]
     xaml_rects: Vec<batteryhub::experimental_xaml::Rect>,
     #[cfg(feature = "experimental-xaml")]
@@ -1304,7 +1311,8 @@ impl App {
             self.light,
             self.hovered == self.strip,
             self.xaml_position_locked,
-            self.xaml_grid_column,
+            if self.xaml_central_position { self.xaml_app_gap } else { self.xaml_grid_column },
+            self.xaml_central_position,
         );
         self.sync_xaml_presentation();
     }
@@ -3715,6 +3723,9 @@ impl App {
         {
             self.xaml_individual = batteryhub::util::reg_get_dword(SETTINGS_KEY, "ExperimentalIndividual").unwrap_or(0) != 0;
             self.xaml_position_locked = batteryhub::util::reg_get_dword(SETTINGS_KEY, "LockWidgetPosition").unwrap_or(1) != 0;
+            self.xaml_central_position = batteryhub::util::reg_get_dword(SETTINGS_KEY, "CentralTaskbarPosition").unwrap_or(0) != 0;
+            self.xaml_app_gap = batteryhub::util::reg_get_dword(SETTINGS_KEY, "WidgetAppGap")
+                .map(|gap| gap as i32).filter(|gap| (-1..4096).contains(gap)).unwrap_or(-1);
             self.xaml_grid_column = batteryhub::util::reg_get_string(SETTINGS_KEY, "WidgetGridAnchor")
                 .and_then(|value| value.strip_prefix("column:").and_then(|v| v.parse::<i32>().ok()))
                 .filter(|column| (-4097..4096).contains(column))
@@ -4313,6 +4324,22 @@ unsafe fn show_menu() {
                     let locked = with_app(|a| a.xaml_position_locked).unwrap_or(true);
                     let _ = AppendMenuW(appearance_menu, MF_STRING | check(locked), ID_LOCK_WIDGET_POSITION, &windows::core::HSTRING::from(tr("Lock widget position")));
                 }
+                #[cfg(feature = "experimental-xaml")]
+                if let Ok(sub) = CreatePopupMenu() {
+                    let central = with_app(|a| a.xaml_central_position).unwrap_or(false);
+                    let _ = AppendMenuW(sub, MF_STRING, ID_POSITION_NATIVE_ORIGINAL, &windows::core::HSTRING::from(tr("Original position (notification area)")));
+                    let _ = AppendMenuW(sub, MF_STRING, ID_POSITION_NATIVE_CENTRAL, &windows::core::HSTRING::from(tr("Among app icons")));
+                    let _ = CheckMenuRadioItem(
+                        sub,
+                        ID_POSITION_NATIVE_ORIGINAL as u32,
+                        ID_POSITION_NATIVE_CENTRAL as u32,
+                        if central { ID_POSITION_NATIVE_CENTRAL as u32 } else { ID_POSITION_NATIVE_ORIGINAL as u32 },
+                        MF_BYCOMMAND.0,
+                    );
+                    let n = GetMenuItemCount(Some(appearance_menu));
+                    let _ = AppendMenuW(appearance_menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(tr("Position on the taskbar")));
+                    icons.set(appearance_menu, n as u32, true, ui::glyph::SETTINGS);
+                }
                 if !xaml_ready && let Ok(sub) = CreatePopupMenu() {
                     let mut checked = ID_POSITION_CUSTOM;
                     for (i, px) in POSITION_OFFSETS.iter().enumerate() {
@@ -4551,6 +4578,15 @@ unsafe fn show_menu() {
                     with_app(|a| {
                         a.xaml_position_locked = !a.xaml_position_locked;
                         save_dword("LockWidgetPosition", a.xaml_position_locked as u32);
+                        a.publish_xaml();
+                    });
+                }
+                #[cfg(feature = "experimental-xaml")]
+                native_position @ (ID_POSITION_NATIVE_ORIGINAL | ID_POSITION_NATIVE_CENTRAL) => {
+                    let central = native_position == ID_POSITION_NATIVE_CENTRAL;
+                    with_app(|a| {
+                        a.xaml_central_position = central;
+                        save_dword("CentralTaskbarPosition", central as u32);
                         a.publish_xaml();
                     });
                 }
@@ -5152,13 +5188,19 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                     6 if index.is_some() => {
                         let raw = index.unwrap();
                         let column = if raw & 0x8000 != 0 { -((raw & 0x7fff) as i32) } else { raw as i32 };
-                        if (-4097..4096).contains(&column) && column != -1 {
-                            batteryhub::util::reg_set_string(SETTINGS_KEY, "WidgetGridAnchor", &format!("column:{column}"));
-                            with_app(|a| {
+                        with_app(|a| {
+                            if a.xaml_central_position {
+                                if (0..4096).contains(&column) {
+                                    save_dword("WidgetAppGap", column as u32);
+                                    a.xaml_app_gap = column;
+                                    a.publish_xaml();
+                                }
+                            } else if (-4097..4096).contains(&column) && column != -1 {
+                                batteryhub::util::reg_set_string(SETTINGS_KEY, "WidgetGridAnchor", &format!("column:{column}"));
                                 a.xaml_grid_column = column;
                                 a.publish_xaml();
-                            });
-                        }
+                            }
+                        });
                     }
                     11 if index.is_some() => {
                         let drop = lp.0 as u32;
@@ -5167,6 +5209,12 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                         let after = drop & (1 << 23) == 0;
                         if (-4097..4096).contains(&anchor) {
                             with_app(|a| {
+                                if a.xaml_central_position && target == 0 && (0..4096).contains(&anchor) {
+                                    save_dword("WidgetAppGap", anchor as u32);
+                                    a.xaml_app_gap = anchor;
+                                    a.publish_xaml();
+                                    return;
+                                }
                                 let source = a.xaml_device_keys.get(index.unwrap()).cloned();
                                 let destination = target.checked_sub(1).and_then(|i| a.xaml_device_keys.get(i)).cloned();
                                 if let Some(source) = source {
@@ -5470,7 +5518,7 @@ fn main() {
         // GetLastError must be read right after CreateMutexW: reading an environment variable that
         // is not set overwrites it (ERROR_ENVVAR_NOT_FOUND), which used to let every copy start.
         #[cfg(feature = "experimental-xaml")]
-        let _mutex = CreateMutexW(None, true, w!("Local\\BatteryHub.Experimental.Taskbar"));
+        let _mutex = CreateMutexW(None, true, w!("Local\\BatteryHub.Experimental.Central.Taskbar"));
         #[cfg(not(feature = "experimental-xaml"))]
         let _mutex = CreateMutexW(None, true, w!("Local\\BatteryHub.Taskbar"));
         let already_running = GetLastError() == ERROR_ALREADY_EXISTS;

@@ -5,6 +5,7 @@
 #include <bcrypt.h>
 #include <conio.h>
 #include <winternl.h>
+#include <cstring>
 
 #include "HostTestProtocol.h"
 #include "../taskbar-xaml-widget/WidgetSurfaceReader.h"
@@ -24,7 +25,6 @@
 
 namespace {
 constexpr wchar_t kExpectedTaskbarHash[] = L"A52F99F7BE8CC1EE360025D1C06C1480A489B1D309BEF230C05EB21A106CCF34";
-constexpr wchar_t kExpectedPdbHash[] = L"8931A245D372B301976135B6FEDAD2B6C26F3DD4DBA10E9E9BFAD3BEA45C108D";
 constexpr GUID kExpectedPdbGuid = {0x8645A6F8, 0xC08F, 0xC8A1, {0x8D, 0xAC, 0xD4, 0xB7, 0x7C, 0xF1, 0xE2, 0xEE}};
 constexpr DWORD kExpectedPdbAge = 1;
 constexpr DWORD kExpectedBuild = 26300;
@@ -132,36 +132,56 @@ bool QueryWindowsVersion(DWORD& build, DWORD& ubr, std::wstring& displayVersion)
     return ubr == kExpectedUbr && displayVersion == L"26H2";
 }
 
-bool GetExpectedPaths(std::wstring& taskbarPath, std::wstring& pdbPath, std::wstring& adapterPath) {
+bool GetExpectedPaths(std::wstring& taskbarPath, std::wstring& adapterPath) {
     wchar_t windows[MAX_PATH]{};
     UINT n = GetWindowsDirectoryW(windows, ARRAYSIZE(windows));
     const auto dir = ModuleDirectory();
     if (!n || n >= ARRAYSIZE(windows) || dir.empty()) return false;
     taskbarPath = std::wstring(windows) + L"\\System32\\taskbar.dll";
-    pdbPath = dir + L"\\Taskbar.pdb";
     adapterPath = dir + L"\\BatteryHubExplorerXamlAdapter.dll";
     return true;
 }
 
-bool VerifyPdbWithDbgHelp(std::wstring const& taskbarPath, std::wstring const& pdbPath, std::wstring const& symbolsDir) {
-    HANDLE process = GetCurrentProcess();
-    SymSetOptions(SYMOPT_DEFERRED_LOADS | SYMOPT_FAIL_CRITICAL_ERRORS);
-    if (!SymInitializeW(process, symbolsDir.c_str(), FALSE)) return false;
-    const DWORD64 base = SymLoadModuleExW(process, nullptr, taskbarPath.c_str(), L"taskbar.dll", 0, 0, nullptr, 0);
-    IMAGEHLP_MODULE64 module{};
-    module.SizeOfStruct = sizeof(module);
-    const bool loaded = base && SymGetModuleInfo64(process, base, &module) && module.SymType == SymPdb &&
-        !module.PdbUnmatched && module.PdbAge == kExpectedPdbAge && IsEqualGUID(module.PdbSig70, kExpectedPdbGuid);
-    wchar_t detail[512]{};
-    swprintf_s(detail, L"symType=%u unmatched=%u age=%lu guid=%08lX-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X",
-        module.SymType, module.PdbUnmatched, module.PdbAge, module.PdbSig70.Data1, module.PdbSig70.Data2,
-        module.PdbSig70.Data3, module.PdbSig70.Data4[0], module.PdbSig70.Data4[1], module.PdbSig70.Data4[2],
-        module.PdbSig70.Data4[3], module.PdbSig70.Data4[4], module.PdbSig70.Data4[5], module.PdbSig70.Data4[6],
-        module.PdbSig70.Data4[7]);
-    SymCleanup(process);
-    if (loaded) wprintf(L"PDB matched: %hs; %s\n", module.LoadedPdbName, detail);
-    else wprintf(L"PDB verification failed: %s\n", detail);
-    return loaded;
+bool VerifyTaskbarCodeView(std::wstring const& taskbarPath) {
+    HANDLE file = CreateFileW(taskbarPath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
+                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER fileSize{};
+    const bool hasSize = GetFileSizeEx(file, &fileSize) && fileSize.QuadPart > 0;
+    HANDLE mapping = CreateFileMappingW(file, nullptr, PAGE_READONLY, 0, 0, nullptr);
+    CloseHandle(file);
+    if (!mapping) return false;
+    auto* base = static_cast<BYTE const*>(MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0));
+    CloseHandle(mapping);
+    if (!base || !hasSize) {
+        if (base) UnmapViewOfFile(base);
+        return false;
+    }
+    ULONG directoryBytes = 0;
+    auto* entries = static_cast<IMAGE_DEBUG_DIRECTORY const*>(ImageDirectoryEntryToData(
+        const_cast<BYTE*>(base), FALSE, IMAGE_DIRECTORY_ENTRY_DEBUG, &directoryBytes));
+    bool matched = false;
+    if (entries && directoryBytes >= sizeof(*entries) && directoryBytes % sizeof(*entries) == 0) {
+        for (ULONG i = 0; i < directoryBytes / sizeof(*entries); ++i) {
+            auto const& entry = entries[i];
+            if (entry.Type != IMAGE_DEBUG_TYPE_CODEVIEW || entry.PointerToRawData == 0 ||
+                entry.SizeOfData < 4 + sizeof(GUID) + sizeof(DWORD) ||
+                static_cast<ULONGLONG>(entry.PointerToRawData) + entry.SizeOfData >
+                    static_cast<ULONGLONG>(fileSize.QuadPart)) continue;
+            auto const* data = base + entry.PointerToRawData;
+            DWORD signature = 0, age = 0;
+            GUID guid{};
+            std::memcpy(&signature, data, sizeof(signature));
+            std::memcpy(&guid, data + sizeof(signature), sizeof(guid));
+            std::memcpy(&age, data + sizeof(signature) + sizeof(guid), sizeof(age));
+            if (signature == 0x53445352 && age == kExpectedPdbAge && IsEqualGUID(guid, kExpectedPdbGuid)) {
+                matched = true;
+                break;
+            }
+        }
+    }
+    UnmapViewOfFile(base);
+    return matched;
 }
 
 bool VerifyExplorer(HWND& taskbar, DWORD& explorerPid, DWORD& explorerTid, HANDLE& explorerProcess) {
@@ -402,12 +422,12 @@ int RunService(DWORD ownerPid) {
         CloseHandle(stop); CloseHandle(singleton);
         return 22;
     }
-    std::wstring taskbarPath, pdbPath, adapterPath;
-    if (!GetExpectedPaths(taskbarPath, pdbPath, adapterPath)) {
+    std::wstring taskbarPath, adapterPath;
+    if (!GetExpectedPaths(taskbarPath, adapterPath)) {
         AppendLog(logPath, L"service-abort-artifact-paths");
         CloseHandle(owner); CloseHandle(stop); CloseHandle(singleton); return 23;
     }
-    std::wstring previousTaskbarHash, previousPdbHash;
+    std::wstring previousTaskbarHash;
     DWORD checkedExplorer = 0;
     HostSession session;
     bool running = true;
@@ -423,21 +443,19 @@ int RunService(DWORD ownerPid) {
         if (pid != checkedExplorer) {
             checkedExplorer = pid;
             DWORD build = 0, ubr = 0;
-            std::wstring display, taskbarHash, pdbHash;
+            std::wstring display, taskbarHash;
             if (!QueryWindowsVersion(build, ubr, display) ||
                 !Sha256(taskbarPath, taskbarHash) || taskbarHash != kExpectedTaskbarHash ||
-                !Sha256(pdbPath, pdbHash) || pdbHash != kExpectedPdbHash ||
-                !VerifyPdbWithDbgHelp(taskbarPath, pdbPath, ModuleDirectory())) {
+                !VerifyTaskbarCodeView(taskbarPath)) {
                 AppendLog(logPath, L"service-preflight-rejected-unsupported-taskbar");
                 CloseHandle(explorer);
                 running = false;
                 break;
             }
             previousTaskbarHash = std::move(taskbarHash);
-            previousPdbHash = std::move(pdbHash);
             wchar_t detail[192]{};
-            swprintf_s(detail, L"explorerPid=%lu build=%lu.%lu taskbar=%s pdb=%s",
-                       pid, build, ubr, previousTaskbarHash.c_str(), previousPdbHash.c_str());
+            swprintf_s(detail, L"explorerPid=%lu build=%lu.%lu taskbar=%s codeView=matched",
+                       pid, build, ubr, previousTaskbarHash.c_str());
             AppendLog(logPath, L"service-preflight-passed", detail);
         }
         LivePublisherFrame frame{};
@@ -493,8 +511,8 @@ int wmain(int argc, wchar_t** argv) {
     }
     SetConsoleCtrlHandler(ConsoleControl, TRUE);
     SetConsoleTitleW(L"BatteryHub temporary taskbar XAML test");
-    std::wstring taskbarPath, pdbPath, adapterPath;
-    if (!GetExpectedPaths(taskbarPath, pdbPath, adapterPath)) {
+    std::wstring taskbarPath, adapterPath;
+    if (!GetExpectedPaths(taskbarPath, adapterPath)) {
         fwprintf(stderr, L"Could not resolve test artifact paths.\n");
         return 2;
     }
@@ -519,23 +537,17 @@ int wmain(int argc, wchar_t** argv) {
                displayVersion.c_str(), build, ubr);
     AppendLog(logPath, L"windows-build-verified", buildInfo);
 
-    std::wstring imageHash, pdbHash;
+    std::wstring imageHash;
     if (!Sha256(taskbarPath, imageHash) || imageHash != kExpectedTaskbarHash ||
-        !Sha256(pdbPath, pdbHash) || pdbHash != kExpectedPdbHash) {
+        !VerifyTaskbarCodeView(taskbarPath)) {
         AppendLog(logPath, L"abort-file-hash-mismatch");
-        fwprintf(stderr, L"ABORT: taskbar.dll or local PDB hash differs from the verified build.\nLog: %s\n", logPath.c_str());
+        fwprintf(stderr, L"ABORT: taskbar.dll hash or embedded CodeView identity differs from the verified build.\nLog: %s\n", logPath.c_str());
         return 4;
     }
     wprintf(L"taskbar.dll SHA256: %s\n", imageHash.c_str());
-    wprintf(L"Taskbar.pdb SHA256: %s\n", pdbHash.c_str());
-    const std::wstring hashes = L"taskbarSha256=" + imageHash + L" pdbSha256=" + pdbHash;
+    const std::wstring hashes = L"taskbarSha256=" + imageHash + L" codeView=matched";
     AppendLog(logPath, L"image-hashes-verified", hashes.c_str());
-    if (!VerifyPdbWithDbgHelp(taskbarPath, pdbPath, ModuleDirectory())) {
-        AppendLog(logPath, L"abort-pdb-not-matched");
-        fwprintf(stderr, L"ABORT: DbgHelp did not match the PDB identity. No hook installed.\nLog: %s\n", logPath.c_str());
-        return 5;
-    }
-    AppendLog(logPath, L"pdb-identity-verified",
+    AppendLog(logPath, L"taskbar-codeview-identity-verified",
               L"guid=8645A6F8-C08F-C8A1-8DAC-D4B77CF1E2EE age=1");
 
     HWND taskbar = nullptr;

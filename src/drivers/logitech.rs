@@ -29,8 +29,13 @@ use crate::util::{Deadline, guess_kind, hex4, interpolate};
 const SW_ID: u8 = 0x0D;
 
 /// LIGHTSPEED dongles that speak only HID++ 2.0 and relay one paired device on index 1.
+/// C54D exposes the PRO X2 SUPERSTRIKE through FF00:0002 (20-byte HID++ long reports).
 fn is_passthrough_dongle(pid: u16) -> bool {
-    pid == 0xC54F
+    matches!(pid, 0xC54D | 0xC54F)
+}
+
+fn device_name(pid: u16, idx: u8, fallback: String) -> String {
+    if pid == 0xC54D && idx == 1 { "Logitech G PRO X2 SUPERSTRIKE".into() } else { fallback }
 }
 
 enum Reply {
@@ -244,6 +249,10 @@ fn kind_from_type(t: u8) -> DeviceKind {
     }
 }
 
+fn is_charging_status(pid: u16, status: u8) -> bool {
+    if pid == 0xC54D { matches!(status, 1 | 2 | 4) } else { matches!(status, 1..=3) }
+}
+
 /// Fills battery fields from whichever battery feature the device has. Returns false if none.
 fn read_battery20(h: &Hidpp, idx: u8, pid: u16, s: &mut DeviceStatus) -> bool {
     let f = h.feature_index(idx, 0x1004); // UNIFIED_BATTERY: get_status (fn 1)
@@ -266,7 +275,7 @@ fn read_battery20(h: &Hidpp, idx: u8, pid: u16, s: &mut DeviceStatus) -> bool {
             s.percent = pct;
             s.level_text = txt.into();
         }
-        s.charging = matches!(st, 1..=3);
+        s.charging = is_charging_status(pid, st);
         s.full = st == 3;
         return true;
     }
@@ -441,7 +450,13 @@ fn poll_device(ctx: &mut PollContext, pid: u16, shorts: &[HidColl], longs: &[Hid
     for idx in indices {
         let mut s = DeviceStatus {
             key: format!("logi:{}{}:{}", hex4(pid), suffix, idx),
-            name: if idx == 0xFF && !product.is_empty() { product.clone() } else { "Logitech wireless device".into() },
+            name: if pid == 0xC54D && idx == 1 {
+                "Logitech G PRO X2 SUPERSTRIKE".into()
+            } else if idx == 0xFF && !product.is_empty() {
+                product.clone()
+            } else {
+                "Logitech wireless device".into()
+            },
             via: if idx == 0xFF { "USB / Bluetooth".into() } else { "Logitech receiver".into() },
             grace_sec: if idx == 0xFF { 0 } else { 1800 },
             ..Default::default()
@@ -468,6 +483,10 @@ fn poll_device(ctx: &mut PollContext, pid: u16, shorts: &[HidColl], longs: &[Hid
         match reply {
             Reply::Ok(p) if p.len() >= 3 && p[0] >= 2 => {
                 read_name_and_type20(&h, idx, &mut s);
+                s.name = device_name(pid, idx, s.name);
+                if pid == 0xC54D && idx == 1 {
+                    s.kind = DeviceKind::Mouse;
+                }
                 found = read_battery20(&h, idx, pid, &mut s);
                 let unit = if found { read_unit_id20(&h, idx) } else { String::new() };
                 if !unit.is_empty() {
@@ -596,5 +615,20 @@ mod tests {
         let other = HidColl { path: r"\\?\hid#vid_046d&pid_c547&mi_02&col01#8&99999999&0&0000#{guid}".into(), ..Default::default() };
         assert_eq!(physical_key(&a), physical_key(&b));
         assert_ne!(physical_key(&a), physical_key(&other));
+    }
+
+    #[test]
+    fn superstrike_uses_existing_hidpp_passthrough() {
+        assert!(is_passthrough_dongle(0xC54D));
+        assert!(is_passthrough_dongle(0xC54F));
+        assert!(!is_passthrough_dongle(0xC547));
+        assert_eq!(device_name(0xC54D, 1, "PRO X2 SUPERSTRIIKE".into()), "Logitech G PRO X2 SUPERSTRIKE");
+        assert_eq!(device_name(0xC54D, 2, "Logitech wireless device".into()), "Logitech wireless device");
+        assert!(!is_charging_status(0xC54D, 0));
+        assert!(is_charging_status(0xC54D, 1));
+        assert!(is_charging_status(0xC54D, 2)); // almost full
+        assert!(!is_charging_status(0xC54D, 3)); // full
+        assert!(is_charging_status(0xC54D, 4)); // slow recharge
+        assert!(is_charging_status(0xC539, 3)); // preserve generic Logitech behavior
     }
 }

@@ -233,3 +233,6 @@ Off = Off
 Show remaining time on the taskbar = Show remaining time on the taskbar
 Taskbar = Taskbar
 {name}: fully charged = {name}: fully charged
+
+Among app icons = Mezi ikonami aplikací
+Original position (notification area) = Původní pozice (oznamovací oblast)

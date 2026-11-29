@@ -6,15 +6,15 @@
 namespace widget_bridge {
 
 constexpr std::uint32_t kMagic = 0x42574858; // BWHX
-constexpr std::uint32_t kVersion = 5;
+constexpr std::uint32_t kVersion = 6;
 constexpr std::uint32_t kMaxWidth = 8192;
 constexpr std::uint32_t kMaxHeight = 256;
 constexpr std::uint32_t kMaxItems = 64;
 constexpr std::uint32_t kMaxGridColumns = 4096;
 constexpr std::int32_t kMinGridAnchor = -static_cast<std::int32_t>(kMaxGridColumns) - 1;
 constexpr std::uint32_t kMaxPixels = kMaxWidth * kMaxHeight;
-constexpr wchar_t kMappingPrefix[] = L"Local\\BatteryHub.Experimental.WidgetSurface.v4.";
-constexpr wchar_t kSurfaceChangedMessage[] = L"BatteryHub.Experimental.WidgetSurface.Changed.v4";
+constexpr wchar_t kMappingPrefix[] = L"Local\\BatteryHub.Experimental.Central.WidgetSurface.v1.";
+constexpr wchar_t kSurfaceChangedMessage[] = L"BatteryHub.Experimental.Central.WidgetSurface.Changed.v1";
 
 enum class IntegrationState : std::int32_t { Traditional = 0, Requested = 1, Ready = 2, Failed = 3 };
 constexpr bool CanReuseInactiveMapping(bool ownerExited, bool requested, IntegrationState state) noexcept {
@@ -118,7 +118,7 @@ struct SharedSurface {
     std::uint32_t heightPx;
     std::uint32_t itemCount;
     std::uint32_t pixelBytes;
-    std::uint32_t flags; // bit 0: light; bit 1: hover; bit 2: locked; bit 3: Individual XAML modules
+    std::uint32_t flags; // bit 0: light; bit 1: hover; bit 2: locked; bit 3: Individual; bit 4: central app-row slot
     std::int32_t desiredGridColumn; // -1 is the default; <=-2 encodes before a Grid column
     Rect itemRects[kMaxItems];
     std::uint64_t itemIds[kMaxItems]; // stable FNV-1a IDs derived from device keys; zero is a non-device item
@@ -153,7 +153,7 @@ inline bool ValidRect(Rect const& rect, std::uint32_t width, std::uint32_t heigh
 inline bool ValidFrame(SharedSurface const& surface) noexcept {
     if (surface.magic != kMagic || surface.version != kVersion ||
         !surface.sessionId ||
-        (surface.flags & ~15u) != 0 || surface.desiredGridColumn < kMinGridAnchor ||
+        (surface.flags & ~31u) != 0 || surface.desiredGridColumn < kMinGridAnchor ||
         surface.desiredGridColumn >= static_cast<int>(kMaxGridColumns) ||
         !ValidSurface(surface.widthPx, surface.heightPx, surface.pixelBytes,
                       surface.itemCount, surface.dpi)) return false;

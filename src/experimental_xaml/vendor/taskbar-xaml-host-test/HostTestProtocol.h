@@ -3,12 +3,12 @@
 #include <windows.h>
 
 constexpr DWORD kHostTestMagic = 0x48424858; // HBHX
-constexpr DWORD kHostTestVersion = 2;
+constexpr DWORD kHostTestVersion = 3;
 constexpr DWORD kHostTestWatchdogMs = 60000;
 constexpr DWORD kExperimentalWatchdogMs = 24 * 60 * 60 * 1000;
-constexpr wchar_t kHostTestMessageName[] = L"BatteryHub.TaskbarXamlHostTest.2";
-constexpr wchar_t kHostTestMappingPrefix[] = L"Local\\BatteryHub.TaskbarXamlHostTest.2.";
-constexpr wchar_t kExperimentalStopEvent[] = L"Local\\BatteryHub.Experimental.TaskbarXaml.Stop";
+constexpr wchar_t kHostTestMessageName[] = L"BatteryHub.CentralTaskbarXamlHostTest.1";
+constexpr wchar_t kHostTestMappingPrefix[] = L"Local\\BatteryHub.CentralTaskbarXamlHostTest.1.";
+constexpr wchar_t kExperimentalStopEvent[] = L"Local\\BatteryHub.Experimental.Central.TaskbarXaml.Stop";
 
 enum HostTestState : LONG {
     HostIdle = 0,
