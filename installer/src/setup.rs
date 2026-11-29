@@ -301,6 +301,46 @@ pub fn launch(ed: &Edition, log: &Log, exe: &Path) {
     }
 }
 
+fn launch_checked(ed: &Edition, log: &Log, exe: &Path) -> Result<(), String> {
+    use std::{
+        process::Stdio,
+        thread,
+        time::{Duration, Instant},
+    };
+    let mut child = std::process::Command::new(exe)
+        .current_dir(exe.parent().unwrap_or(Path::new(".")))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("Could not start {}: {e}", ed.name))?;
+    let until = Instant::now() + Duration::from_millis(1500);
+    loop {
+        match child.try_wait() {
+            Ok(None) if Instant::now() < until => thread::sleep(Duration::from_millis(50)),
+            Ok(None) => {
+                log.ok(format!("{} passed the activation smoke check (process {}).", ed.name, child.id()));
+                return Ok(());
+            }
+            Ok(Some(status)) => return Err(format!("{} exited during activation ({status}).", ed.name)),
+            Err(e) => return Err(format!("Could not verify {} activation: {e}", ed.name)),
+        }
+    }
+}
+
+fn activate_or_rollback(path: &Path, previous: Option<&[u8]>, log: &Log, activate: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+    match activate() {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            match previous {
+                Some(bytes) => inst::install_file(path, bytes, log, &|_| {})?,
+                None => std::fs::remove_file(path).map_err(|e| format!("could not remove failed first install {}: {e}", path.display()))?,
+            }
+            Err(error)
+        }
+    }
+}
+
 // ---- install / update / reinstall / downgrade --------------------------------------------------
 
 /// Installs the program in this setup. Settings, names, warning levels and the battery history
@@ -318,6 +358,8 @@ pub fn install(ed: &Edition, payload: &[u8], log: &Log, st: &State, c: &Choices,
     let dir = if st.installed { st.dir.clone() } else { ed.default_dir() };
     let exe = dir.join(ed.exe);
     let was_running = inst::stop_running(ed, &exe, log);
+    let previous_payload =
+        if exe.is_file() { Some(std::fs::read(&exe).map_err(|e| format!("cannot preserve the current executable for rollback: {e}"))?) } else { None };
 
     progress(0.12, "Preparing the install folder");
     if !dir.exists() {
@@ -332,6 +374,17 @@ pub fn install(ed: &Edition, payload: &[u8], log: &Log, st: &State, c: &Choices,
     }
     inst::install_file(&exe, payload, log, &|f| progress(0.15 + 0.5 * f, "Installing the program file"))?;
     created.push(format!("program   {}", exe.display()));
+
+    if c.launch || was_running {
+        progress(0.66, "Checking the updated BatteryHub starts");
+        if let Err(error) = activate_or_rollback(&exe, previous_payload.as_deref(), log, || launch_checked(ed, log, &exe)) {
+            log.error(format!("Activation failed; restoring the previous executable: {error}"));
+            if previous_payload.is_some() {
+                launch(ed, log, &exe);
+            }
+            return Err(format!("{error} The previous executable was restored."));
+        }
+    }
 
     progress(0.68, "Registering BatteryHub in Windows Settings");
     save_info(ed, log, &dir, &mut created);
@@ -352,7 +405,6 @@ pub fn install(ed: &Edition, payload: &[u8], log: &Log, st: &State, c: &Choices,
         {
             k.set_string("UpdatedFrom", old);
         }
-        launch(ed, log, &exe);
     }
     progress(1.0, "Done");
     Ok(created)
@@ -703,6 +755,31 @@ mod tests {
         assert!(get("DisplayIcon").ends_with("batteryhub-taskbar.exe\",0"));
         // One fixed key per edition: an update or a downgrade rewrites it, never adds another.
         assert_eq!(apps_key(&t), r"Software\Microsoft\Windows\CurrentVersion\Uninstall\BatteryHub Taskbar");
+    }
+
+    #[test]
+    fn activation_failure_restores_old_binary_and_removes_failed_first_install() {
+        let root = std::env::temp_dir().join(format!(
+            "batteryhub-activation-rollback-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let old = b"previous executable";
+        let updated = b"candidate executable";
+        let existing = root.join("existing.exe");
+        std::fs::write(&existing, old).unwrap();
+        inst::install_file(&existing, updated, &Log::new("rollback test", None), &|_| {}).unwrap();
+        let log = Log::new("rollback test", None);
+        let failed = activate_or_rollback(&existing, Some(old), &log, || Err("injected activation failure".into()));
+        assert!(failed.unwrap_err().contains("injected activation failure"));
+        assert_eq!(std::fs::read(&existing).unwrap(), old);
+
+        let fresh = root.join("first-install.exe");
+        std::fs::write(&fresh, updated).unwrap();
+        assert!(activate_or_rollback(&fresh, None, &log, || Err("injected first activation failure".into())).is_err());
+        assert!(!fresh.exists());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
