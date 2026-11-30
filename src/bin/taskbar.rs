@@ -5212,7 +5212,7 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                         let after = drop & (1 << 23) == 0;
                         if (-4097..4096).contains(&anchor) {
                             with_app(|a| {
-                                if a.xaml_central_position && target == 0 && (0..4096).contains(&anchor) {
+                                if a.xaml_central_position && !a.xaml_individual && target == 0 && (0..4096).contains(&anchor) {
                                     save_dword("WidgetAppGap", anchor as u32);
                                     a.xaml_app_gap = anchor;
                                     a.publish_xaml();
