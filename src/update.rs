@@ -21,7 +21,7 @@ use windows::Win32::Security::Cryptography::*;
 use windows::core::{HSTRING, PCWSTR};
 
 /// GitHub repository the updates come from (owner/name).
-pub const REPO: &str = "ferloom/Wireless-Device-Battery-Monitor";
+pub const REPO: &str = "fevegit/BatteryHub";
 /// Keep all remote release access off until the official project repository and trust key are set.
 pub const UPDATES_ENABLED: bool = false;
 /// Prefix of the setup file in a release ("BatteryHub-Taskbar-Setup-v1.1.exe").
@@ -433,14 +433,14 @@ mod tests {
     }
 
     const SAMPLE: &str = r#"{
-      "html_url": "https://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/tag/v1.5",
+      "html_url": "https://github.com/fevegit/BatteryHub/releases/tag/v1.5",
       "tag_name": "v1.5",
       "prerelease": false,
       "assets": [
         { "name": "BatteryHub-Taskbar-Setup-v1.5.exe",
-          "browser_download_url": "https://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/download/v1.5/BatteryHub-Taskbar-Setup-v1.5.exe" },
+          "browser_download_url": "https://github.com/fevegit/BatteryHub/releases/download/v1.5/BatteryHub-Taskbar-Setup-v1.5.exe" },
         { "name": "SHA256SUMS.txt",
-          "browser_download_url": "https://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/download/v1.5/SHA256SUMS.txt" }
+          "browser_download_url": "https://github.com/fevegit/BatteryHub/releases/download/v1.5/SHA256SUMS.txt" }
       ]
     }"#;
 
@@ -464,15 +464,15 @@ mod tests {
         // A setup hosted anywhere else (another repository, another host, plain http) is not used.
         for bad in [
             "https://github.com/someone/else/releases/download/v9/BatteryHub-Taskbar-Setup-v9.exe",
-            "http://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/download/v9/BatteryHub-Taskbar-Setup-v9.exe",
-            "https://evil.example/ferloom/Wireless-Device-Battery-Monitor/releases/download/v9/BatteryHub-Taskbar-Setup-v9.exe",
-            "https://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/download/../x/BatteryHub-Taskbar-Setup-v9.exe",
+            "http://github.com/fevegit/BatteryHub/releases/download/v9/BatteryHub-Taskbar-Setup-v9.exe",
+            "https://evil.example/fevegit/BatteryHub/releases/download/v9/BatteryHub-Taskbar-Setup-v9.exe",
+            "https://github.com/fevegit/BatteryHub/releases/download/../x/BatteryHub-Taskbar-Setup-v9.exe",
         ] {
             assert!(!is_release_asset(bad), "{bad}");
             let json = format!(r#"{{"tag_name": "v9", "assets": [{{"browser_download_url": "{bad}"}}]}}"#);
             assert!(parse_release(&json).is_none(), "{bad}");
         }
-        assert!(is_release_asset("https://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/download/v1.5/SHA256SUMS.txt"));
+        assert!(is_release_asset("https://github.com/fevegit/BatteryHub/releases/download/v1.5/SHA256SUMS.txt"));
         assert!(parse_release(r#"{"tag_name": "v1.5; rm", "assets": []}"#).is_none());
     }
 
@@ -505,7 +505,7 @@ mod tests {
     #[test]
     fn release_list_is_split_into_objects() {
         let json = format!(
-            r#"[{SAMPLE}, {{"tag_name": "v1.4", "body": "notes with {{ braces }} and \"quotes\"", "browser_download_url": "https://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/download/v1.4/BatteryHub-Taskbar-Setup-v1.4.exe"}}]"#
+            r#"[{SAMPLE}, {{"tag_name": "v1.4", "body": "notes with {{ braces }} and \"quotes\"", "browser_download_url": "https://github.com/fevegit/BatteryHub/releases/download/v1.4/BatteryHub-Taskbar-Setup-v1.4.exe"}}]"#
         );
         let objs = split_objects(&json);
         assert_eq!(objs.len(), 2);

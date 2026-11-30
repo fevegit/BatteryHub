@@ -34,3 +34,7 @@ The graphical native-preview installer is a separate package:
 ```
 
 Both packages embed a source archive made from the checked-out commit and contain the native host/adapter wrapper, metadata, and compatibility notes. They exclude the matching Microsoft PDB, private signing keys, and user data. These are native-preview packages, not tray-only packages; the application falls back to tray mode when native safety checks fail. Authenticode signing is not configured. See `docs/COMPATIBILITY.md` before distribution.
+
+ative-preview-26300.9818 with matching 	askbar.dll, Visual Studio C++ Build Tools, Rust 1.99.0, and ISCC_PATH. It uploads portable/installer artifacts for review and does not create releases. Keep untrusted pull requests on hosted CI runners.
+
+The GitHub Actions native-preview workflow is manual-only, runs on the repository's default branch, and requires a dedicated Windows runner labeled `native-preview-26300.9818` with matching `taskbar.dll`, Visual Studio C++ Build Tools, Rust 1.99.0, and `ISCC_PATH`. It uploads portable and installer artifacts for review and does not create releases. Keep untrusted pull requests on hosted CI runners.

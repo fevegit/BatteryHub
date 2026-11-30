@@ -12,7 +12,7 @@
 
 Este proyecto comenzó como un fork personal de la implementación Rust de BatteryHub de ferloom, inspirada a su vez en el BatteryHub original en C++ creado por krisgfx9 y sus colaboradores. Quise adaptar mejor la integración con mi escritorio Windows, la posición en la barra de tareas, la personalización, el soporte de dispositivos y la experiencia de uso. OpenAI Codex ayudó durante el desarrollo.
 
-Es un fork comunitario no oficial. No sustituye al proyecto original ni está respaldado por sus autores. Se conservan las atribuciones en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) y en el código. Proyecto de referencia: [ferloom/Wireless-Device-Battery-Monitor](https://github.com/ferloom/Wireless-Device-Battery-Monitor).
+Es un fork comunitario no oficial. No sustituye al proyecto original ni está respaldado por sus autores. Se conservan las atribuciones en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) y en el código. Proyecto de referencia: [ferloom/Wireless-Device-Battery-Monitor](https://github.com/ferloom/Wireless-Device-Battery-Monitor). La dirección aprobada para este fork es [fevegit/BatteryHub](https://github.com/fevegit/BatteryHub); su aplicación hermana es [QuotaHub](https://github.com/fevegit/QuotaHub).
 
 ## Funciones
 
@@ -25,7 +25,7 @@ Es un fork comunitario no oficial. No sustituye al proyecto original ni está re
 
 ## Instalación y compatibilidad
 
-El candidato v1.7.4 incluye instalador gráfico por usuario y versión portable. Cuando se apruebe la publicación, ambos estarán disponibles en la sección Releases; todavía no hay una URL pública.
+El candidato v1.7.4 incluye instalador gráfico por usuario y versión portable. La dirección aprobada es [fevegit/BatteryHub](https://github.com/fevegit/BatteryHub); el repositorio aún no se ha creado y no hay descargas ni releases públicas. Los paquetes se publicarán como Public Preview tras su revisión.
 
 El instalador no necesita privilegios de administrador. El instalador y el portable no tienen firma Authenticode oficial. Windows puede mostrar su aviso habitual de editor o SmartScreen; no desactives las protecciones de Windows.
 
@@ -43,7 +43,7 @@ Las lecturas, el historial y las preferencias permanecen en este PC. BatteryHub 
 
 BatteryHub es gratuito y de código abierto. No tiene funciones de pago, suscripciones, anuncios ni donaciones obligatorias. Una futura donación, si se configura una cuenta oficial, será opcional y no desbloqueará funciones ni prioridad de soporte. No hay un enlace de donación configurado actualmente.
 
-Es un proyecto personal mantenido en el tiempo libre y desarrollado con herramientas de asistencia de IA. El tiempo disponible es limitado, por lo que no se garantizan respuestas o correcciones inmediatas. Se aceptan informes de errores y pull requests; todas las contribuciones se revisan antes de fusionarse. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). No incluyas credenciales, números de serie, capturas privadas ni rutas personales.
+Es un proyecto personal mantenido en el tiempo libre y desarrollado con herramientas de asistencia de IA. El tiempo disponible es limitado, por lo que no se garantizan respuestas o correcciones inmediatas. Se aceptan [informes de errores](https://github.com/fevegit/BatteryHub/issues/new/choose), sugerencias y pull requests. Revisaré las contribuciones cuando tenga disponibilidad y antes de fusionarlas. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). No incluyas credenciales, números de serie, capturas privadas ni rutas personales.
 
 ## Créditos y licencia
 

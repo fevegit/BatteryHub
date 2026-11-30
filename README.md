@@ -25,7 +25,7 @@ I wanted to improve how BatteryHub fits into my everyday Windows desktop, includ
 
 This is an unofficial community fork. It does not replace the original project, and the original developers have not endorsed this version. Their work and the work of all contributors remain credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and throughout the source.
 
-Reference project: [ferloom/Wireless-Device-Battery-Monitor](https://github.com/ferloom/Wireless-Device-Battery-Monitor).
+Reference project: [ferloom/Wireless-Device-Battery-Monitor](https://github.com/ferloom/Wireless-Device-Battery-Monitor). The approved community home is [fevegit/BatteryHub](https://github.com/fevegit/BatteryHub); its companion project is [QuotaHub](https://github.com/fevegit/QuotaHub).
 
 ---
 
@@ -35,7 +35,7 @@ Reference project: [ferloom/Wireless-Device-Battery-Monitor](https://github.com/
 
 ## Download
 
-The v1.7.4 native-preview installer and portable ZIP are prepared for review. After repository ownership and publication are approved, the matching files will be attached to a draft GitHub Release. No public download URL or release exists yet.
+The v1.7.4 native-preview installer and portable ZIP are prepared for review. The approved project address is [fevegit/BatteryHub](https://github.com/fevegit/BatteryHub); the repository has not been created, so no public download or release exists yet. The future downloads will be attached to a Public Preview release after review.
 
 - No administrator rights needed (per-user install).
 - Remote update checks are disabled in this preparation build. Install updates only from a locally verified package.
@@ -50,11 +50,11 @@ If an official donation account is set up later, support will remain optional an
 
 ## Community & Contributions
 
-This is a personal open-source project maintained in spare time, with AI-assisted development. Available time is limited, so immediate responses or fixes cannot be guaranteed. Contributions are welcome: open an issue with enough information to reproduce the problem, or submit a pull request if you already have a fix. Contributions are reviewed before merging for stability, privacy, licensing, security, and compatibility. See [CONTRIBUTING.md](CONTRIBUTING.md).
+This is a personal open-source project maintained in spare time, with AI-assisted development. Available time is limited, so immediate responses or fixes cannot be guaranteed. Contributions are welcome: open an issue with enough information to reproduce the problem, or submit a pull request if you already have a fix. I review contributions when I have time, before merging, for stability, privacy, licensing, security, and compatibility. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Updates and feedback
 
-Remote update checks and downloads are disabled in this preparation build until the official repository and release key are configured. Use only a locally verified installer supplied for review. Report device or compatibility issues through the repository's issue templates after its official address is configured.
+Remote update checks and downloads are disabled in this preparation build until the official repository and release key are configured. Use only a locally verified installer supplied for review. Report device or compatibility issues through the [BatteryHub issue templates](https://github.com/fevegit/BatteryHub/issues/new/choose) once the approved repository is available.
 
 ## Features
 
@@ -83,7 +83,7 @@ Remote update checks and downloads are disabled in this preparation build until 
 - **Gone devices are forgotten:** a device not connected for 7 days loses its history, place, name and settings, so a device plugged in once does not stay around.
 - **Reset measurements** of a device (its menu, or the dashboard): after a warning, its history and statistics are deleted and measuring starts again.
 - **Windows 11 style menu:** the right-click menu is drawn like Windows 11's own context menus, dark or light like the taskbar.
-- **Device diagnostics:** generate and copy a local report when troubleshooting a device. Repository issue links are configured after the official repository is established.
+- **Device diagnostics:** generate and copy a local report when troubleshooting a device. Reports open the issue form for the approved [fevegit/BatteryHub](https://github.com/fevegit/BatteryHub/issues/new/choose) address after the repository is created.
 - **Low resource use:** see the measured baseline and current native-candidate sample in [Resource usage](#resource-usage).
 - **Keep visible in standby:** an opt-in setting for each device keeps its last valid percentage at normal brightness while it is asleep or temporarily unavailable. The value is not invented or added to history; a device with no earlier valid reading still has no percentage.
 - **One copy only:** starting BatteryHub again while it runs does nothing.
@@ -117,7 +117,7 @@ Left click does nothing (on purpose: the strip stays out of the way). **Right cl
 | *Language* ▸ | **Windows language (...)** (the default, with the language it resolves to in brackets: the Windows *display* language, or English when BatteryHub has no translation for it), or one of the languages listed. The region and format setting (date, number format) does not count: with an English Windows and Polish formats, BatteryHub is in English until you pick *Polski*. *Create your own language...* and *Open the languages folder*: see [Your own language](#translations-create-your-own-language) |
 | *Automatically start with Windows* | Adds or removes BatteryHub's autostart entry (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\BatteryHub Taskbar`) |
 | *Automatic update check* | Disabled in this preparation build until an official repository and signing key are configured |
-| *Request support for a device...* | Lists every device BatteryHub can see (HID, USB and Bluetooth; vendor-specific and audio devices first). Pick yours, check the name and type, add notes, and *Send* opens the issue form for the repository currently configured in the app, filled in with exactly what the window shows. In this preparation build that setting still points to the upstream ferloom repository; change it to the approved fork before publication. The report contains: name, type, your name (optional, the issue is public), notes, vendor / product id, HID and USB interface summary, Windows build. You submit it there (a GitHub account is needed); nothing is sent from the app. *Copy full report* copies the same plus the list of all devices. Also available as `batteryhub-taskbar.exe --report` |
+| *Request support for a device...* | Lists every device BatteryHub can see (HID, USB and Bluetooth; vendor-specific and audio devices first). Pick yours, check the name and type, add notes, and *Send* opens the issue form for the repository currently configured in the app, filled in with exactly what the window shows. The issue form targets the approved fevegit/BatteryHub address; the upstream project is not used as a support destination. The report contains: name, type, your name (optional, the issue is public), notes, vendor / product id, HID and USB interface summary, Windows build. You submit it there (a GitHub account is needed); nothing is sent from the app. *Copy full report* copies the same plus the list of all devices. Also available as `batteryhub-taskbar.exe --report` |
 | *Check for updates...* | Disabled until the official repository and release key are configured |
 | *Exit* | Closes BatteryHub |
 
@@ -160,7 +160,7 @@ BatteryHub comes in 21 languages (the files are in [`lang/`](lang)). If yours is
 
 A finished or improved language can become part of BatteryHub for everyone:
 
-- **As an issue (no Git needed):** open a [**new issue**](../../issues/new) titled e.g. *Language: Română*, attach your `.txt` file (drag it into the text box) and write which language it is, so it can be added in a next version.
+- **As an issue (no Git needed):** open a [**new issue**](https://github.com/fevegit/BatteryHub/issues/new) titled e.g. *Language: Română*, attach your `.txt` file (drag it into the text box) and write which language it is, so it can be added in a next version.
 - **As a pull request:** add the file to [`lang/`](lang) as `<code>.txt` (e.g. `lang/ro.txt`) and add it to the list of built-in languages in [`src/i18n.rs`](src/i18n.rs). `cargo test` checks that the file contains every text and keeps all placeholders.
 
 ## Setup: Install / Update / Uninstall
@@ -290,7 +290,7 @@ Vertical and secondary taskbars and other Windows builds are not supported by th
 | Logitech G PRO X 2 | PRO X 2 LIGHTSPEED headset over its 2.4 GHz receiver `046D:0AF7` (Logitech's "Centurion" transport, as documented by [HeadsetControl](https://github.com/Sapd/HeadsetControl), GPL-3.0, [Solaar](https://github.com/pwr-Solaar/Solaar) and [HaloBattery](https://github.com/HeyOkay/HaloBattery), MIT) |
 | Logitech G533 | Headset over its dongle `046D:0A66`, read with its fixed HID++ battery request (protocol and voltage calibration from [HeadsetControl](https://github.com/Sapd/HeadsetControl), GPL-3.0) |
 | Logitech ASTRO A50 Gen 5 | USB base station `046D:0B1C`; read-only battery request on `FF32:0074` (interface 8), reports battery percentage and charging status (protocol documented by [HeadsetControl](https://github.com/Sapd/HeadsetControl), GPL-3.0, and implemented in the original C++ BatteryHub, GPL-3.0); contributed by [fevegit](https://github.com/fevegit) in #174 |
-| ASTRO A50 (Gen 4) | Base station `9886:002C` in PC mode; battery level and charging over its vendor channel `FF32:0074` (protocol from [HeadsetControl](https://github.com/Sapd/HeadsetControl), GPL-3.0, [#248](../../issues/248)) |
+| ASTRO A50 (Gen 4) | Base station `9886:002C` in PC mode; battery level and charging over its vendor channel `FF32:0074` (protocol from [HeadsetControl](https://github.com/Sapd/HeadsetControl), GPL-3.0, [#248](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/248)) |
 | ZOWIE | DW-series mice (FK2-DW, U2-DW, S2-DW, EC-DW ...) on the DW receiver `04A5:800A`, ZOWIE U2 on `04A5:8008`; level estimated from the battery voltage, charging on the dock inferred from its trend (protocol from [zowie-battery-tray](https://github.com/IgnacioBarb/zowie-battery-tray), MIT, as used by the original C++ BatteryHub) |
 | NZXT Lift Elite | Battery percentage, charging and cell voltage over receiver `1E71:2101` (tested on hardware); USB cable `1E71:2129` implemented from the C++ protocol, not yet hardware-tested. Cable takes priority with one shared device entry. Close NZXT CAM if telemetry does not answer. Protocol from the C++ BatteryHub `nzxt.cpp`, crediting HaloBattery (MIT); Windows report framing corrected against the actual receiver. Diagnostic: `cargo run --example nzxt`.; contributed by [BatuDege](https://github.com/BatuDege) in #184 |
 | Keychron | Mice (M1, M2, M3, M3 mini, M6, M7) on the Keychron Link receiver `3434:D030` / `3434:D031`; keyboards on it only with the `KC_GET_BATTERY` firmware patch ([ldkv/qmk_firmware#1](https://github.com/ldkv/qmk_firmware/pull/1)), as stock keyboard firmware reports its battery over Bluetooth only (protocol as documented by the original C++ BatteryHub, GPL-3.0) |
@@ -298,7 +298,7 @@ Vertical and secondary taskbars and other Windows builds are not supported by th
 | Keychron Nape Pro | Trackball on the Link-KM receiver `3434:D026` or its USB cable `3434:0440` (raw HID `B2` slot list and `A7 31` battery read, as documented by [nape_pro](https://github.com/nvalis/nape_pro) and the original C++ BatteryHub) |
 | ROCCAT | Syn Max Air headset over its 2.4 GHz receiver `1E7D:3A3F` (voltage curve; coarse level while charging) |
 | FNATIC | BOLT mouse over its receiver `2F0E:0203` (the USB cable `2F0E:0204` only marks it as charging); contributed by [Jere2201](https://github.com/Jere2201) in #48, from USBPcap captures, tested on hardware |
-| Attack Shark / Delux / Inphic | Mice (e.g. X1, X6 / R1, X11, IO Nova SE) on the Xenta 2.4 GHz receiver `1D57:FA60`, and the IO Nova SE on its USB cable (`1D57:2015`, same frames, from a USB capture in [#172](../../issues/172)) (protocol from [Attack Shark Battery KDE](https://gitlab.com/gabriel17166/Attack-Shark-Battery-KDE) and [attackshark-battery-windows](https://github.com/daeoxide/attackshark-battery-windows), both MIT); Delux M900 Pro and Inphic IN10 (R) MAX on the `1D57:FA65` receiver (frames from [omarchy-delux-m900](https://github.com/AeonArcHQ/omarchy-delux-m900), MIT, and the original project) |
+| Attack Shark / Delux / Inphic | Mice (e.g. X1, X6 / R1, X11, IO Nova SE) on the Xenta 2.4 GHz receiver `1D57:FA60`, and the IO Nova SE on its USB cable (`1D57:2015`, same frames, from a USB capture in [#172](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/172)) (protocol from [Attack Shark Battery KDE](https://gitlab.com/gabriel17166/Attack-Shark-Battery-KDE) and [attackshark-battery-windows](https://github.com/daeoxide/attackshark-battery-windows), both MIT); Delux M900 Pro and Inphic IN10 (R) MAX on the `1D57:FA65` receiver (frames from [omarchy-delux-m900](https://github.com/AeonArcHQ/omarchy-delux-m900), MIT, and the original project) |
 | Sony | DualShock 4, DualSense, DualSense Edge (USB and Bluetooth) |
 | Apple | AirPods and Beats, from BLE proximity broadcasts (L / R / case) |
 | Bluetooth | Any device Windows knows a battery level for, plus the Google Fast Pair L / R / case split |
@@ -315,88 +315,88 @@ Devices that were requested but cannot be supported for now, and why. Most of th
 
 | Device | VID:PID | Why | Issue |
 |---|---|---|---|
-| Logitech G435 headset (LIGHTSPEED) | `046D:0ACB`, `046D:0ADF` | Its dongle gives the battery only in bootloader mode, which cuts the audio; BatteryHub never touches it. Over Bluetooth it works. | [#10](../../issues/10), [#56](../../issues/56), [#92](../../issues/92), [#119](../../issues/119), [#138](../../issues/138) |
-| Havit Fuxi-H3 and the same dongle in Redragon / Rexus / Ardor headsets | `040B:0897` | The dongle sends only volume / mute keys; the command Havit's app uses is not known | [#6](../../issues/6), [#79](../../issues/79) |
-| Mad Dog GH750K, IO Graphite 2 Pro Wireless (JieLi dongle), "GAMING HEADSET B2", unbranded G435 look-alike, Attack Shark L80 Pro, "TA3000" headset | `4C4A:4155`, `3634:4155` | No documented battery query; the dongle's vendor channels belong to the audio chip (firmware / settings), so commands are not guessed | [#1](../../issues/1), [#30](../../issues/30), [#97](../../issues/97), [#114](../../issues/114), [#120](../../issues/120), [#132](../../issues/132) |
-| DP-HS-1015 headset | `10D6:B011` | An Actions-chip dongle: audio, media keys and the chip's own vendor channels (`FF90` / `FF82`), with no documented battery query. Over Bluetooth it works when Windows shows the level. | [#178](../../issues/178) |
-| Bloody MR710 headset | `10D6:4801` | The Actions-chip dongle has only audio, media keys and the chip's own channels; no documented battery query. Over Bluetooth it works when Windows shows the level. | [#31](../../issues/31) |
-| 8BitDo Ultimate 2C Wireless in X-input mode | `2DC8:310A` | The dongle shows Windows a wired Xbox pad (no level), and its configuration channel's battery read is documented only for other 8BitDo models; commands are not guessed | [#106](../../issues/106) |
-| UGREEN 2.4 GHz receiver | `2B89:0043` | The receiver has no battery or link-state channel (UGREEN's own software doesn't read it either). Over Bluetooth it works when Windows shows the level. | [#108](../../issues/108) |
-| 8BitDo Retro Mechanical Keyboard receiver | `2DC8:5201` | No documented battery command; its vendor channel is also the firmware-update channel, so commands are not guessed | [#5](../../issues/5) |
-| Mojhon Storm / BIGBIG WON controller | `E2B7:122C` | XInput dongle that reports no battery level | [#8](../../issues/8) |
-| Rapoo VT9PRO 4K | `24AE:1211` | No documented protocol | [#11](../../issues/11) |
-| Edifier HECATE G5 Wireless | `35BB:A008` | No documented protocol for its headset dongle (the supported HECATE mice use other ids) | [#15](../../issues/15), [#131](../../issues/131) |
-| "RS 8" / ELECFOX keyboards on `36B0:3005` | `36B0:3005` | A VIA-firmware raw HID channel only; a battery read over it is documented only for other `36B0` firmware, so commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#135](../../issues/135) |
-| "2.4G Wireless Device" keyboard | `1A2C:7FFF` | No documented protocol (not the Semico `AA 55 CC 33` layout of the `1A2C:8FFF` keyboards). Over Bluetooth it works when Windows shows the level. | [#136](../../issues/136) |
-| Maono DM40 / DM40 Pro wireless microphone (receiver) | `352F:0405` | The receiver only has a consumer-control collection with 65-byte reports; the battery level is read by Maono's own app over an undocumented protocol, so commands are not guessed. | [#140](../../issues/140) |
-| Royal Kludge RK96 (2.4G Wireless Receiver) | `25A7:FA70` | No documented protocol for this receiver (the RK MG6 Pro driver is for `2E3C` ids). Over Bluetooth it works when Windows shows the level. | [#137](../../issues/137) |
-| Unbranded "2.4G Wireless Receiver" mice | `260D:1026`, `3151:3020` | No documented protocol | [#14](../../issues/14), [#16](../../issues/16) |
-| Mice on the AULA "BY" receiver | `3554:FA09` | Only AULA / MCHOSE keyboards answer on this receiver (those are supported) | [#17](../../issues/17) |
-| Sinowealth "Gaming Keyboard" | `258A:010C` | No documented protocol | [#19](../../issues/19) |
-| VGN Dragonfly 3 Pro | `391D:1A03` | No documented protocol for this receiver (not one of the Rongyuan-protocol VGN ids, and its vendor collections differ); V HUB's query is not known, so commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#125](../../issues/125) |
-| Dark Project ALU87A Onionite Wireless ("ONIONITE87_2.4G") | `342D:E411` | No documented protocol for this dongle; its raw HID channel is not known to answer a battery query, so commands are not guessed | [#122](../../issues/122) |
-| Bloody R36 Ultra | `1956:3001` | The documented Bloody protocol does not answer on this mouse | [#24](../../issues/24) |
-| ThinkPad X1 Presenter Mouse, ProtoArc EM11 NL (Bluetooth) | Bluetooth | Windows reports no battery level for them over Bluetooth; their 2.4 GHz receivers are not identified yet | [#49](../../issues/49), [#50](../../issues/50) |
-| Dark Project Nexus | `3554:F53E` | Not among the documented CompX (Pulsar / Kysona) ids; commands are not guessed | [#52](../../issues/52) |
-| Glorious GHS Wireless InfinitePlay headset | `3794:D005` | No documented battery protocol for its dongle | [#54](../../issues/54) |
-| Keychron Q6 HE (and other Keychron QMK keyboards on the cable) | `3434:0B60` | Keychron's stock firmware reports the battery only over Bluetooth (works there) | [#59](../../issues/59) |
-| Corsair Sabre v3 Pro Wireless (Slipstream V2 receiver) | `1B1C:2B42` | The only documented battery read ([OpenLinkHub](https://github.com/jurkovic-nikola/OpenLinkHub)) first logs in and switches the receiver to software mode, which takes over the mouse's onboard settings; BatteryHub only reads | [#98](../../issues/98) |
-| Keychron keyboards on the Keychron Link receiver (stock firmware), e.g. Q1 HE | `3434:D030` | Stock firmware reports the keyboard's battery over Bluetooth only, never through the receiver. Over Bluetooth it works. | [#61](../../issues/61) |
-| DAREU EK75 Pro | `260D:0042` | No documented protocol. Over Bluetooth it works when Windows shows the level. | [#63](../../issues/63) |
-| L90 headset (C-Media dongle) | `0D8C:0371` | The dongle has only audio and media keys, no vendor channel | [#64](../../issues/64) |
-| ONIKUMA GT808 headset | `3206:0861` | The dongle has only audio and media keys, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#65](../../issues/65) |
-| "2.4G Wireless Device" mouse | `25A7:FA17` | No documented protocol (not the CompX / Areson layout used on other `25A7` receivers) | [#66](../../issues/66) |
-| Akko Verge S9 Ultra headset | `36EB:1087` | No documented battery protocol for its dongle; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#75](../../issues/75) |
-| EKSA E1000 WT headset | `3206:109D` | No documented battery protocol for its dongle; commands are not guessed | [#76](../../issues/76) |
-| HATOR Pulsar 3 Wireless | `379A:3907` | No documented protocol for HATOR's `379A` mouse receiver; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#73](../../issues/73) |
-| beyerdynamic MMX 200 Wireless | `2E50:002F` | No documented battery protocol for its dongle; its vendor channels are not guessed. Over Bluetooth it works when Windows shows the level. | [#40](../../issues/40) |
-| Zoom75 Wireless (Meletrix) | `6D66:8888` | Its VIA raw HID channel has no documented battery command. Over Bluetooth it works when Windows shows the level. | [#42](../../issues/42) |
-| T87 keyboard | `056D:C077` | No documented protocol | [#44](../../issues/44) |
-| Keychron TurboLink 8K receiver | `3434:D05A` | Not among the documented Keychron receiver ids; which Launcher protocol it uses is not confirmed, so commands are not guessed | [#45](../../issues/45) |
-| Redragon K1NG 4K PRO (M916 PRO 4K) | `3554:F54F` | Not among the documented CompX (Pulsar / Kysona) ids; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#46](../../issues/46) |
-| PIAO-2.4G mouse | `372E:1014` | No documented protocol for this `372E` receiver | [#47](../../issues/47) |
-| AJAZZ NJ07 (Bluetooth LE) | — | Windows reads no battery level from it over Bluetooth; its 2.4 GHz dongle has not been reported yet | [#69](../../issues/69) |
-| VXE V1 (VGN Siren V1) headset | `10D6:0016` | The Actions-chip dongle's vendor channels are undocumented; no battery query is known. Over Bluetooth it works when Windows shows the level. | [#85](../../issues/85) |
-| ASTRO A50 X (base station) | `046D:0B0B` | Its only vendor channel (`FF32:0074`) is not HID++ and has no documented battery command; G HUB reads it with its own protocol, which is not published | [#105](../../issues/105) |
-| AJAZZ AJ159P | `249A:5C2F` | No documented protocol for this receiver | [#216](../../issues/216) |
-| MCHOSE G11 headset | `3554:FD01` | No documented battery query for its dongle; commands are not guessed | [#213](../../issues/213) |
-| BTP-KP70A controller (X-input dongle) | `20BC:5130` | The dongle shows Windows an Xbox pad that reports no level; its vendor channel is undocumented | [#212](../../issues/212) |
-| Bloody R72 Pro | — | No documented protocol; the documented Bloody protocol is for other models | [#211](../../issues/211) |
-| L7 Mix mouse | `248A:FF4C` | No documented protocol for this receiver | [#207](../../issues/207) |
-| Logitech G325 LIGHTSPEED headset | `046D:0B21` | No documented battery read for this model (the PRO X 2 protocol is not confirmed on it); commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#206](../../issues/206) |
-| ATK ZERO | `373B:11FE` | Not among the documented ATK receiver ids; commands are not guessed | [#204](../../issues/204) |
-| HyperX Cloud Stinger 2 Wireless | not reported | The dongle's id was not in the request and no protocol for it has been checked; please comment with its VID:PID | [#203](../../issues/203) |
-| HyperX Pulsefire Haste 2 S | `03F0:0BB8` | No documented battery protocol for this mouse | [#201](../../issues/201) |
-| Razer BlackShark V3 Pro | `1532:0577` | No documented battery read for this dongle (the BlackShark V3 `057A` read is not confirmed on it); commands are not guessed | [#199](../../issues/199) |
-| Ninjutso Sora V3 | `093A:EB02` | No documented protocol for this receiver | [#198](../../issues/198) |
-| K68 keyboard (Ziyoulang) | `1EA7:0002` | No documented protocol | [#196](../../issues/196) |
-| Royal Kludge S98-ES | `258A:0150` | No documented protocol for this receiver. Over Bluetooth it works when Windows shows the level. | [#195](../../issues/195) |
-| AULA Kunlun X5 | `38A6:28F9` | Not among the documented AULA ids; commands are not guessed | [#194](../../issues/194) |
-| MCHOSE L7 Ultra+ | `5253:1020` | No documented protocol for this `5253` receiver | [#192](../../issues/192) |
-| "2.4G Wireless Receiver" mouse | `25A7:FA7C` | No documented protocol (not the CompX / Areson layout used on other `25A7` receivers) | [#225](../../issues/225) |
-| Attack Shark MEGA B2 TMR | `3554:F517` | Not among the documented CompX / Attack Shark ids; commands are not guessed | [#223](../../issues/223) |
-| HATOR Rockfall 3 Wireless | `379A:0300` | No documented battery read for this keyboard's dongle; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#221](../../issues/221) |
-| HELLYBERRY HM47 | `379A:A202` | No documented protocol for this `379A` receiver; commands are not guessed | [#220](../../issues/220) |
-| Corsair K63 Wireless | `1B1C:1B50` | No documented battery protocol for this keyboard's receiver; commands are not guessed | [#163](../../issues/163) |
-| ASTRO A30 | `9886:0050` | No documented battery protocol for its dongle; commands are not guessed | [#162](../../issues/162) |
-| AJAZZ AK820 MAX on `0C45:FEFC` | `0C45:FEFC` | Not one of the documented SONiX dongle ids (the AK820 MAX on `05AC:024F` is supported); commands are not guessed | [#160](../../issues/160) |
-| Poly BT700 adapter | `047F:02E6` | Its vendor channel differs from the supported BT600 and no battery query is documented | [#159](../../issues/159) |
-| "GAMING HEADSET B100" | `1024:8087` | The dongle has only audio and media keys, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#165](../../issues/165) |
-| RS322 ROX headset | `4C49:4255` | The dongle has only audio and media keys, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#148](../../issues/148) |
-| QCY H3 Pro | `3654:4A55` | Only audio and media keys over USB, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#144](../../issues/144) |
-| MCHOSE X9 headset | `3837:6045` | No documented battery protocol for its dongle; commands are not guessed | [#147](../../issues/147) |
-| SteelSeries Apex Pro Mini Wireless | `1038:1624` | No documented battery read for this keyboard; commands are not guessed | [#146](../../issues/146) |
-| Keychron K8 Pro (Bluetooth) | Bluetooth | Works whenever Windows shows its level in *Settings → Bluetooth & devices*; Keychron keyboards send no level otherwise | [#145](../../issues/145) |
-| IO Airox | `249A:5C2F` | No documented protocol for this receiver (shared with the AJAZZ AJ159P) | [#236](../../issues/236) |
-| Keychron Q1 Max | `320F:5088` | Keychron's stock firmware reports the battery only over Bluetooth (works there) | [#235](../../issues/235) |
-| Razer Kraken V3 Pro | `1532:052C` | Its dongle shows Windows only a media-keys collection, no vendor channel to ask | [#234](../../issues/234) |
-| Lenovo Legion M410 Wireless | `17EF:6197` | No documented battery protocol for this receiver; commands are not guessed | [#231](../../issues/231) |
-| Apple Watch Magnetic Charging Cable | `05AC:1392` | A charger: the watch does not report its battery to Windows through it | [#230](../../issues/230) |
-| KRUX Plasma Wireless | not reported | The receiver's id was not in the request; please comment with its VID:PID | [#239](../../issues/239) |
-| Ardor Gaming Edge Wireless | `3206:0881` | The dongle has only media keys, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#244](../../issues/244) |
-| ASUS ROG Delta II (2.4 GHz) | `0B05:1AFA` | No documented battery read for its dongle; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#252](../../issues/252) |
-| Rapoo gaming receiver | `24AE:1416` | No documented protocol for this receiver (like the VT9PRO on `24AE:1211`); commands are not guessed | [#249](../../issues/249) |
-| H2015 Pro headset | `3206:0871` | No documented battery query for its dongle; commands are not guessed | [#242](../../issues/242) |
+| Logitech G435 headset (LIGHTSPEED) | `046D:0ACB`, `046D:0ADF` | Its dongle gives the battery only in bootloader mode, which cuts the audio; BatteryHub never touches it. Over Bluetooth it works. | [#10](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/10), [#56](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/56), [#92](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/92), [#119](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/119), [#138](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/138) |
+| Havit Fuxi-H3 and the same dongle in Redragon / Rexus / Ardor headsets | `040B:0897` | The dongle sends only volume / mute keys; the command Havit's app uses is not known | [#6](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/6), [#79](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/79) |
+| Mad Dog GH750K, IO Graphite 2 Pro Wireless (JieLi dongle), "GAMING HEADSET B2", unbranded G435 look-alike, Attack Shark L80 Pro, "TA3000" headset | `4C4A:4155`, `3634:4155` | No documented battery query; the dongle's vendor channels belong to the audio chip (firmware / settings), so commands are not guessed | [#1](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/1), [#30](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/30), [#97](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/97), [#114](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/114), [#120](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/120), [#132](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/132) |
+| DP-HS-1015 headset | `10D6:B011` | An Actions-chip dongle: audio, media keys and the chip's own vendor channels (`FF90` / `FF82`), with no documented battery query. Over Bluetooth it works when Windows shows the level. | [#178](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/178) |
+| Bloody MR710 headset | `10D6:4801` | The Actions-chip dongle has only audio, media keys and the chip's own channels; no documented battery query. Over Bluetooth it works when Windows shows the level. | [#31](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/31) |
+| 8BitDo Ultimate 2C Wireless in X-input mode | `2DC8:310A` | The dongle shows Windows a wired Xbox pad (no level), and its configuration channel's battery read is documented only for other 8BitDo models; commands are not guessed | [#106](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/106) |
+| UGREEN 2.4 GHz receiver | `2B89:0043` | The receiver has no battery or link-state channel (UGREEN's own software doesn't read it either). Over Bluetooth it works when Windows shows the level. | [#108](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/108) |
+| 8BitDo Retro Mechanical Keyboard receiver | `2DC8:5201` | No documented battery command; its vendor channel is also the firmware-update channel, so commands are not guessed | [#5](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/5) |
+| Mojhon Storm / BIGBIG WON controller | `E2B7:122C` | XInput dongle that reports no battery level | [#8](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/8) |
+| Rapoo VT9PRO 4K | `24AE:1211` | No documented protocol | [#11](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/11) |
+| Edifier HECATE G5 Wireless | `35BB:A008` | No documented protocol for its headset dongle (the supported HECATE mice use other ids) | [#15](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/15), [#131](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/131) |
+| "RS 8" / ELECFOX keyboards on `36B0:3005` | `36B0:3005` | A VIA-firmware raw HID channel only; a battery read over it is documented only for other `36B0` firmware, so commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#135](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/135) |
+| "2.4G Wireless Device" keyboard | `1A2C:7FFF` | No documented protocol (not the Semico `AA 55 CC 33` layout of the `1A2C:8FFF` keyboards). Over Bluetooth it works when Windows shows the level. | [#136](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/136) |
+| Maono DM40 / DM40 Pro wireless microphone (receiver) | `352F:0405` | The receiver only has a consumer-control collection with 65-byte reports; the battery level is read by Maono's own app over an undocumented protocol, so commands are not guessed. | [#140](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/140) |
+| Royal Kludge RK96 (2.4G Wireless Receiver) | `25A7:FA70` | No documented protocol for this receiver (the RK MG6 Pro driver is for `2E3C` ids). Over Bluetooth it works when Windows shows the level. | [#137](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/137) |
+| Unbranded "2.4G Wireless Receiver" mice | `260D:1026`, `3151:3020` | No documented protocol | [#14](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/14), [#16](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/16) |
+| Mice on the AULA "BY" receiver | `3554:FA09` | Only AULA / MCHOSE keyboards answer on this receiver (those are supported) | [#17](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/17) |
+| Sinowealth "Gaming Keyboard" | `258A:010C` | No documented protocol | [#19](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/19) |
+| VGN Dragonfly 3 Pro | `391D:1A03` | No documented protocol for this receiver (not one of the Rongyuan-protocol VGN ids, and its vendor collections differ); V HUB's query is not known, so commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#125](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/125) |
+| Dark Project ALU87A Onionite Wireless ("ONIONITE87_2.4G") | `342D:E411` | No documented protocol for this dongle; its raw HID channel is not known to answer a battery query, so commands are not guessed | [#122](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/122) |
+| Bloody R36 Ultra | `1956:3001` | The documented Bloody protocol does not answer on this mouse | [#24](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/24) |
+| ThinkPad X1 Presenter Mouse, ProtoArc EM11 NL (Bluetooth) | Bluetooth | Windows reports no battery level for them over Bluetooth; their 2.4 GHz receivers are not identified yet | [#49](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/49), [#50](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/50) |
+| Dark Project Nexus | `3554:F53E` | Not among the documented CompX (Pulsar / Kysona) ids; commands are not guessed | [#52](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/52) |
+| Glorious GHS Wireless InfinitePlay headset | `3794:D005` | No documented battery protocol for its dongle | [#54](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/54) |
+| Keychron Q6 HE (and other Keychron QMK keyboards on the cable) | `3434:0B60` | Keychron's stock firmware reports the battery only over Bluetooth (works there) | [#59](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/59) |
+| Corsair Sabre v3 Pro Wireless (Slipstream V2 receiver) | `1B1C:2B42` | The only documented battery read ([OpenLinkHub](https://github.com/jurkovic-nikola/OpenLinkHub)) first logs in and switches the receiver to software mode, which takes over the mouse's onboard settings; BatteryHub only reads | [#98](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/98) |
+| Keychron keyboards on the Keychron Link receiver (stock firmware), e.g. Q1 HE | `3434:D030` | Stock firmware reports the keyboard's battery over Bluetooth only, never through the receiver. Over Bluetooth it works. | [#61](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/61) |
+| DAREU EK75 Pro | `260D:0042` | No documented protocol. Over Bluetooth it works when Windows shows the level. | [#63](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/63) |
+| L90 headset (C-Media dongle) | `0D8C:0371` | The dongle has only audio and media keys, no vendor channel | [#64](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/64) |
+| ONIKUMA GT808 headset | `3206:0861` | The dongle has only audio and media keys, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#65](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/65) |
+| "2.4G Wireless Device" mouse | `25A7:FA17` | No documented protocol (not the CompX / Areson layout used on other `25A7` receivers) | [#66](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/66) |
+| Akko Verge S9 Ultra headset | `36EB:1087` | No documented battery protocol for its dongle; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#75](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/75) |
+| EKSA E1000 WT headset | `3206:109D` | No documented battery protocol for its dongle; commands are not guessed | [#76](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/76) |
+| HATOR Pulsar 3 Wireless | `379A:3907` | No documented protocol for HATOR's `379A` mouse receiver; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#73](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/73) |
+| beyerdynamic MMX 200 Wireless | `2E50:002F` | No documented battery protocol for its dongle; its vendor channels are not guessed. Over Bluetooth it works when Windows shows the level. | [#40](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/40) |
+| Zoom75 Wireless (Meletrix) | `6D66:8888` | Its VIA raw HID channel has no documented battery command. Over Bluetooth it works when Windows shows the level. | [#42](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/42) |
+| T87 keyboard | `056D:C077` | No documented protocol | [#44](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/44) |
+| Keychron TurboLink 8K receiver | `3434:D05A` | Not among the documented Keychron receiver ids; which Launcher protocol it uses is not confirmed, so commands are not guessed | [#45](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/45) |
+| Redragon K1NG 4K PRO (M916 PRO 4K) | `3554:F54F` | Not among the documented CompX (Pulsar / Kysona) ids; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#46](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/46) |
+| PIAO-2.4G mouse | `372E:1014` | No documented protocol for this `372E` receiver | [#47](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/47) |
+| AJAZZ NJ07 (Bluetooth LE) | — | Windows reads no battery level from it over Bluetooth; its 2.4 GHz dongle has not been reported yet | [#69](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/69) |
+| VXE V1 (VGN Siren V1) headset | `10D6:0016` | The Actions-chip dongle's vendor channels are undocumented; no battery query is known. Over Bluetooth it works when Windows shows the level. | [#85](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/85) |
+| ASTRO A50 X (base station) | `046D:0B0B` | Its only vendor channel (`FF32:0074`) is not HID++ and has no documented battery command; G HUB reads it with its own protocol, which is not published | [#105](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/105) |
+| AJAZZ AJ159P | `249A:5C2F` | No documented protocol for this receiver | [#216](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/216) |
+| MCHOSE G11 headset | `3554:FD01` | No documented battery query for its dongle; commands are not guessed | [#213](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/213) |
+| BTP-KP70A controller (X-input dongle) | `20BC:5130` | The dongle shows Windows an Xbox pad that reports no level; its vendor channel is undocumented | [#212](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/212) |
+| Bloody R72 Pro | — | No documented protocol; the documented Bloody protocol is for other models | [#211](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/211) |
+| L7 Mix mouse | `248A:FF4C` | No documented protocol for this receiver | [#207](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/207) |
+| Logitech G325 LIGHTSPEED headset | `046D:0B21` | No documented battery read for this model (the PRO X 2 protocol is not confirmed on it); commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#206](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/206) |
+| ATK ZERO | `373B:11FE` | Not among the documented ATK receiver ids; commands are not guessed | [#204](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/204) |
+| HyperX Cloud Stinger 2 Wireless | not reported | The dongle's id was not in the request and no protocol for it has been checked; please comment with its VID:PID | [#203](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/203) |
+| HyperX Pulsefire Haste 2 S | `03F0:0BB8` | No documented battery protocol for this mouse | [#201](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/201) |
+| Razer BlackShark V3 Pro | `1532:0577` | No documented battery read for this dongle (the BlackShark V3 `057A` read is not confirmed on it); commands are not guessed | [#199](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/199) |
+| Ninjutso Sora V3 | `093A:EB02` | No documented protocol for this receiver | [#198](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/198) |
+| K68 keyboard (Ziyoulang) | `1EA7:0002` | No documented protocol | [#196](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/196) |
+| Royal Kludge S98-ES | `258A:0150` | No documented protocol for this receiver. Over Bluetooth it works when Windows shows the level. | [#195](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/195) |
+| AULA Kunlun X5 | `38A6:28F9` | Not among the documented AULA ids; commands are not guessed | [#194](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/194) |
+| MCHOSE L7 Ultra+ | `5253:1020` | No documented protocol for this `5253` receiver | [#192](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/192) |
+| "2.4G Wireless Receiver" mouse | `25A7:FA7C` | No documented protocol (not the CompX / Areson layout used on other `25A7` receivers) | [#225](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/225) |
+| Attack Shark MEGA B2 TMR | `3554:F517` | Not among the documented CompX / Attack Shark ids; commands are not guessed | [#223](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/223) |
+| HATOR Rockfall 3 Wireless | `379A:0300` | No documented battery read for this keyboard's dongle; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#221](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/221) |
+| HELLYBERRY HM47 | `379A:A202` | No documented protocol for this `379A` receiver; commands are not guessed | [#220](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/220) |
+| Corsair K63 Wireless | `1B1C:1B50` | No documented battery protocol for this keyboard's receiver; commands are not guessed | [#163](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/163) |
+| ASTRO A30 | `9886:0050` | No documented battery protocol for its dongle; commands are not guessed | [#162](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/162) |
+| AJAZZ AK820 MAX on `0C45:FEFC` | `0C45:FEFC` | Not one of the documented SONiX dongle ids (the AK820 MAX on `05AC:024F` is supported); commands are not guessed | [#160](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/160) |
+| Poly BT700 adapter | `047F:02E6` | Its vendor channel differs from the supported BT600 and no battery query is documented | [#159](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/159) |
+| "GAMING HEADSET B100" | `1024:8087` | The dongle has only audio and media keys, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#165](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/165) |
+| RS322 ROX headset | `4C49:4255` | The dongle has only audio and media keys, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#148](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/148) |
+| QCY H3 Pro | `3654:4A55` | Only audio and media keys over USB, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#144](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/144) |
+| MCHOSE X9 headset | `3837:6045` | No documented battery protocol for its dongle; commands are not guessed | [#147](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/147) |
+| SteelSeries Apex Pro Mini Wireless | `1038:1624` | No documented battery read for this keyboard; commands are not guessed | [#146](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/146) |
+| Keychron K8 Pro (Bluetooth) | Bluetooth | Works whenever Windows shows its level in *Settings → Bluetooth & devices*; Keychron keyboards send no level otherwise | [#145](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/145) |
+| IO Airox | `249A:5C2F` | No documented protocol for this receiver (shared with the AJAZZ AJ159P) | [#236](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/236) |
+| Keychron Q1 Max | `320F:5088` | Keychron's stock firmware reports the battery only over Bluetooth (works there) | [#235](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/235) |
+| Razer Kraken V3 Pro | `1532:052C` | Its dongle shows Windows only a media-keys collection, no vendor channel to ask | [#234](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/234) |
+| Lenovo Legion M410 Wireless | `17EF:6197` | No documented battery protocol for this receiver; commands are not guessed | [#231](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/231) |
+| Apple Watch Magnetic Charging Cable | `05AC:1392` | A charger: the watch does not report its battery to Windows through it | [#230](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/230) |
+| KRUX Plasma Wireless | not reported | The receiver's id was not in the request; please comment with its VID:PID | [#239](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/239) |
+| Ardor Gaming Edge Wireless | `3206:0881` | The dongle has only media keys, no vendor channel. Over Bluetooth it works when Windows shows the level. | [#244](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/244) |
+| ASUS ROG Delta II (2.4 GHz) | `0B05:1AFA` | No documented battery read for its dongle; commands are not guessed. Over Bluetooth it works when Windows shows the level. | [#252](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/252) |
+| Rapoo gaming receiver | `24AE:1416` | No documented protocol for this receiver (like the VT9PRO on `24AE:1211`); commands are not guessed | [#249](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/249) |
+| H2015 Pro headset | `3206:0871` | No documented battery query for its dongle; commands are not guessed | [#242](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/242) |
 
 ## Testing
 
@@ -460,7 +460,7 @@ BatteryHub is not made by one person alone. Thank you to everyone who helped!
 
 </details>
 
-Want to be on this list? [Request a device](../../issues), test a new version, send a pull request or [a translation](#share-your-language).
+Want to be on this list? [Request a device](https://github.com/fevegit/BatteryHub/issues), test a new version, send a pull request or [a translation](#share-your-language).
 
 ## License
 
