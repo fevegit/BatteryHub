@@ -3900,19 +3900,26 @@ fn trim_memory() {
 }
 
 /// Battery refresh interval in minutes (menu choice, default 1 minute).
-/// The language chosen in the menu: a language code, or "" for Windows' language.
-fn language_choice() -> String {
-    batteryhub::util::reg_get_string(SETTINGS_KEY, "Language").unwrap_or_default()
+/// Missing or empty preference means English; Windows language is an explicit "auto" choice.
+fn normalized_language_choice(stored: Option<String>) -> String {
+    stored
+        .filter(|code| !code.is_empty())
+        .unwrap_or_else(|| "en".to_owned())
 }
 
-/// Switches the language ("" = Windows' language), saves the choice and redraws.
+fn language_choice() -> String {
+    normalized_language_choice(batteryhub::util::reg_get_string(SETTINGS_KEY, "Language"))
+}
+
+fn language_for_runtime(choice: &str) -> &str {
+    if choice.eq_ignore_ascii_case("auto") { "" } else { choice }
+}
+
+/// Switches the language ("auto" = Windows' language), saves the choice and redraws.
 fn set_language(code: &str) {
-    if code.is_empty() {
-        batteryhub::util::reg_delete_value(SETTINGS_KEY, "Language");
-    } else {
-        batteryhub::util::reg_set_string(SETTINGS_KEY, "Language", code);
-    }
-    batteryhub::i18n::set_language(code);
+    let windows_language = code.eq_ignore_ascii_case("auto");
+    batteryhub::util::reg_set_string(SETTINGS_KEY, "Language", if windows_language { "auto" } else { code });
+    batteryhub::i18n::set_language(if windows_language { "" } else { code });
     with_app(|a| {
         a.hide_tip();
         a.card_cache.clear();
@@ -4440,10 +4447,10 @@ unsafe fn show_menu() {
                     let auto = batteryhub::i18n::pick(&batteryhub::i18n::windows_language(), &codes);
                     let auto_name = languages.iter().find(|(c, _)| c.eq_ignore_ascii_case(&auto)).map_or(auto.as_str(), |(_, n)| n.as_str());
                     let auto_label = format!("{} ({auto_name})", tr("Windows language"));
-                    let _ = AppendMenuW(sub, MF_STRING | check(chosen.is_empty()), ID_LANG_AUTO, &windows::core::HSTRING::from(auto_label));
+                    let _ = AppendMenuW(sub, MF_STRING | check(chosen.eq_ignore_ascii_case("auto")), ID_LANG_AUTO, &windows::core::HSTRING::from(auto_label));
                     let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
                     for (i, (code, name)) in languages.iter().enumerate().take(ID_LANG_LAST - ID_LANG_FIRST + 1) {
-                        let on = chosen.eq_ignore_ascii_case(code);
+                        let on = !chosen.eq_ignore_ascii_case("auto") && chosen.eq_ignore_ascii_case(code);
                         let _ = AppendMenuW(sub, MF_STRING | check(on), ID_LANG_FIRST + i, &windows::core::HSTRING::from(name.as_str()));
                     }
                     let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
@@ -4643,7 +4650,7 @@ unsafe fn show_menu() {
                     }
                 }
                 ID_REQUEST => batteryhub::report_window::show(),
-                ID_LANG_AUTO => set_language(""),
+                ID_LANG_AUTO => set_language("auto"),
                 id if (ID_LANG_FIRST..=ID_LANG_LAST).contains(&id) => {
                     if let Some((code, _)) = batteryhub::i18n::available().get(id - ID_LANG_FIRST) {
                         set_language(code);
@@ -5481,7 +5488,7 @@ fn main() {
         if std::env::var_os("BH_EXPERIMENTAL_PROFILE").is_none() {
             return;
         }
-        batteryhub::i18n::set_language(&language_choice());
+        batteryhub::i18n::set_language(language_for_runtime(&language_choice()));
         let args: Vec<String> = std::env::args().collect();
         // `--report`: only the "Request support for a device" window (also while BatteryHub runs).
         if std::env::args().any(|a| a == "--report") {
@@ -5627,6 +5634,16 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn english_is_the_default_and_windows_language_is_explicit() {
+        assert_eq!(normalized_language_choice(None), "en");
+        assert_eq!(normalized_language_choice(Some(String::new())), "en");
+        assert_eq!(normalized_language_choice(Some("auto".into())), "auto");
+        assert_eq!(normalized_language_choice(Some("es".into())), "es");
+        assert_eq!(language_for_runtime("auto"), "");
+        assert_eq!(language_for_runtime("es"), "es");
+    }
 
     #[cfg(feature = "experimental-xaml")]
     #[test]
