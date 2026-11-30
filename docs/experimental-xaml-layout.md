@@ -47,7 +47,4 @@ not install an autostart entry. Its settings are under
 key. To remove the local preview completely, stop it, delete `target/xaml-preview/candidate`, and
 remove only the experimental registry key if its settings and history are no longer needed.
 
-No experimental installer or distributable portable archive is produced: the preview needs a
-matching Microsoft PDB that cannot be bundled for redistribution, and the standard setup embeds
-only one executable rather than the multi-file XAML host. The standard installer remains
-independent and unchanged.
+The experimental preview can be packaged as a portable archive and optional Inno Setup installer by the maintainer packaging script. The matching Microsoft PDB is never bundled; users can provision the verified symbol through the included safe workflow. The standard Rust setup remains a separate tray-mode distribution and does not install the experimental host. Remote updates remain disabled.

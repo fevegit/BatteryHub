@@ -9,11 +9,9 @@ in about <b>0.2 MB of RAM</b>.
 </p>
 
 <p align="center">
-<a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/ferloom/Wireless-Device-Battery-Monitor?label=download&logo=windows" alt="Latest release"></a>
 <a href="../../actions/workflows/ci.yml"><img src="../../actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 <img src="https://img.shields.io/badge/written%20in-Rust-dea584?logo=rust" alt="Written in Rust">
 <img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0">
-<a href="https://revolut.me/p2ps"><img src="https://img.shields.io/badge/support-Revolut-191C1F?logo=revolut&logoColor=white" alt="Support on Revolut"></a>
 </p>
 
 <p align="center">
@@ -22,12 +20,7 @@ in about <b>0.2 MB of RAM</b>.
 </p>
 
 > [!IMPORTANT]
-> **This is a recode of krisgfx9/Wireless-Device-Battery-Monitor** (the C++ BatteryHub by krisgfx9), not a fork and not the original.
-> It rewrites the original in Rust. The idea, the look of the taskbar strip and the device protocols all come from the original project, and the credit for them goes to its authors.
->
-> **The original is currently unavailable on GitHub.** On 22 November 2026 the krisgfx9 account was suspended by GitHub, which took the original repository offline with it. According to the original author, no reason was given; they have appealed, so the original may come back. Until then, the original author shares downloads through the project's Discord.
->
-> This recode is still **not the original**, but it **is supported and will stay supported**: it keeps being developed and updated, with new devices added from [device requests](../../issues).
+> BatteryHub is a Rust reimplementation of the original C++ project by krisgfx9 and its contributors. This repository preserves that attribution; see `THIRD_PARTY_NOTICES.md` for details. This preparation branch has no public release configured.
 
 Developed by [@ferloom](https://github.com/ferloom) with the help of Claude (AI).
 
@@ -39,43 +32,20 @@ Developed by [@ferloom](https://github.com/ferloom) with the help of Claude (AI)
 
 ## Download
 
-Get **`BatteryHub-Taskbar-Setup-v1.7.4.exe`** from the [**latest release**](../../releases/latest), run it and click **Install**.
+For local review, use the matching candidate artifacts supplied with this preparation. No public release is configured on this branch; download links will be added after the repository and release process are approved.
 
 - No administrator rights needed (per-user install).
-- Already installed? Use *Check for updates...* in the right-click menu, or run the new setup and click **Update**.
+- Remote update checks are disabled in this preparation build. Install updates only from a locally verified package.
 - It does not interfere with the original C++ BatteryHub if you have that installed too.
 - Windows may show a SmartScreen warning because the file is not code-signed: *More info* → *Run anyway*.
 
-## Support the project
+## Optional support
 
-BatteryHub is free and stays free. It is made by one person in their spare time, and every new device, fix and update takes hours of reading protocols and testing.
+BatteryHub is free to use, with no paid features or required donations. Voluntary support links will be added only after an official account is verified. Testing, bug reports and contributions are welcome.
 
-If BatteryHub is useful to you, a small tip helps a lot: it **lets me spend more time on it, so new devices and updates come faster**, and it supports me directly. Any amount is appreciated, thank you!
+## Updates and feedback
 
-<p align="center">
-<a href="https://revolut.me/p2ps"><img src="https://img.shields.io/badge/Revolut-Support%20BatteryHub-191C1F?style=for-the-badge&logo=revolut&logoColor=white" alt="Support BatteryHub on Revolut" height="40"></a><br>
-<sub>Sends a tip through Revolut: <a href="https://revolut.me/p2ps">revolut.me/p2ps</a></sub>
-</p>
-
-Not able to tip? Reporting a device, testing a new version or sharing BatteryHub helps just as much.
-
-## Problem with a new version? Downgrade and report it
-
-If something breaks after an update, you can always go back to an older version:
-
-- **From v1.6 on:** right-click BatteryHub → *Install another version...* (or *Other versions...* in the setup window) lists every release from GitHub; pick one and click **Go back to ...**. It is downloaded and checked against its SHA-256 checksum like an update.
-- **By hand:** open [**Releases**](../../releases), download the setup of an earlier version (e.g. `BatteryHub-Taskbar-Setup-v1.5.exe`) and run it. It finds the newer version you have installed and offers to reinstall with its own (older) version.
-
-Your warning levels, device names, options and battery history are kept either way.
-
-*Check for updates* never offers an older version, so the downgrade stays in place until you update again. Versions before v1.1 do not have *Check for updates*; to come back later, run the newer setup.
-
-**Please also report the problem** in [**Issues**](../../issues/new) so it can be fixed in the next version. It helps to include:
-
-- the version that has the problem and the one that works (both are shown at the top of the setup window);
-- Windows version and taskbar (Windows 11, Windows 10, ExplorerPatcher: normal or small taskbar);
-- your devices (e.g. "Logitech PRO 2 LIGHTSPEED on its receiver", "AirPods over Bluetooth");
-- what happened and what you expected, ideally with a screenshot of the taskbar.
+Remote update checks and downloads are disabled in this preparation build until the official repository and release key are configured. Use only a locally verified installer supplied for review. Report device or compatibility issues through the repository's issue templates after its official address is configured.
 
 ## Features
 
@@ -94,15 +64,15 @@ Your warning levels, device names, options and battery history are kept either w
 - **Notification-area icons instead** (optional): one icon per device that Windows itself places, so it can be dragged between other tray icons and never overlaps other taskbar widgets.
 - **Next to other taskbar widgets:** when another program places its own widget in the taskbar (network or CPU meters...), BatteryHub sits left of it instead of on top of it.
 - **Position and background:** move the widget further from the clock or up / down (presets, or in 10 px steps), and an optional plate behind it for transparent taskbars.
-- **Start with Windows** and **automatic update check** switched on or off right from the menu.
-- **Check for updates** from the menu, with a SHA-256-verified download.
+- **Start with Windows** can be enabled or disabled from the menu.
+- The signed-manifest update path is present in source, but remote update access is disabled for this preparation build until the official repository and public key are configured.
 - **21 languages** (English, Polski, Deutsch, Français, Español, Português (Brasil), Italiano, Nederlands, Čeština, Magyar, Svenska, Русский, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文, Tiếng Việt, Bahasa Indonesia, ไทย), following the Windows display language or chosen in the menu, and **your own**: *Language → Create your own language...* writes a file with every text to translate (see [Your own language](#translations-create-your-own-language)).
 - **Hide a device from the taskbar** (per device, from its menu): it is still read, listed in the menu, and kept in the history and the 5% warning.
 - **Your order:** drag a device along the widget to another place (the others slide aside), or use *Move left / Move right* in its menu; every device keeps its place, and a device seen for the first time starts on the far left.
 - **Gone devices are forgotten:** a device not connected for 7 days loses its history, place, name and settings, so a device plugged in once does not stay around.
 - **Reset measurements** of a device (its menu, or the dashboard): after a warning, its history and statistics are deleted and measuring starts again.
 - **Windows 11 style menu:** the right-click menu is drawn like Windows 11's own context menus, dark or light like the taskbar.
-- **Request support for a device** from the menu: pick a device that is not shown, and a GitHub issue opens filled in with what is needed to add it.
+- **Device diagnostics:** generate and copy a local report when troubleshooting a device. Repository issue links are configured after the official repository is established.
 - **Tiny:** about 0.1–0.2 MB of RAM when idle (Task Manager "Memory"), about 0.1 s of CPU per minute.
 - **One copy only:** starting BatteryHub again while it runs does nothing.
 - **Left or right taskbar** (Windows 11): the widget becomes a column above the notification area, and the hover card opens beside the taskbar.
@@ -133,11 +103,9 @@ Left click does nothing (on purpose: the strip stays out of the way). **Right cl
 | *Show widget on* ▸ | Only with more than one monitor: *All monitors* / **Main monitor only** / *Display 2 (left) only*... The monitor is remembered by its identity, not its number; while it is unplugged the widget is on the main taskbar. Other monitors need *Show my taskbar on all displays* in Windows (taskbars of other programs, e.g. DisplayFusion, are not supported) |
 | *Language* ▸ | **Windows language (...)** (the default, with the language it resolves to in brackets: the Windows *display* language, or English when BatteryHub has no translation for it), or one of the languages listed. The region and format setting (date, number format) does not count: with an English Windows and Polish formats, BatteryHub is in English until you pick *Polski*. *Create your own language...* and *Open the languages folder*: see [Your own language](#translations-create-your-own-language) |
 | *Automatically start with Windows* | Adds or removes BatteryHub's autostart entry (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\BatteryHub Taskbar`) |
-| *Automatically check for updates* | **Off** by default. When on, BatteryHub checks GitHub once, about 2 s after it starts (not while it runs; if the network is not up yet it tries again every 15 s, up to 8 times); if there is a new version you get the same question as with *Check for updates...* |
-| *Install updates silently* | **Off** by default; needs the automatic check. When the check finds a new version, BatteryHub downloads it, verifies its SHA-256 checksum and installs it in the background: no question, no setup window, no "Update finished" message. Settings and autostart are kept. |
+| *Automatic update check* | Disabled in this preparation build until an official repository and signing key are configured |
 | *Request support for a device...* | Lists every device BatteryHub can see (HID, USB and Bluetooth; vendor-specific and audio devices first). Pick yours, check the name and type, add notes, and *Send* opens a new GitHub issue in your browser, filled in with exactly what the window shows: name, type, your name (optional, the issue is public), notes, vendor / product id, HID and USB interface summary, Windows build. You submit it there (a GitHub account is needed); nothing is sent from the app. *Copy full report* copies the same plus the list of all devices. Also available as `batteryhub-taskbar.exe --report` |
-| *Install another version...* | Opens the setup's list of all releases on GitHub, to go back to an older one (or install a newer one) |
-| *Check for updates...* | "No new updates", or "A new update is available: v1.1 → v1.x - update now?". *Yes* downloads the setup, checks it against the release's SHA-256 checksum and starts it; it updates and restarts BatteryHub, keeping your settings and autostart |
+| *Check for updates...* | Disabled until the official repository and release key are configured |
 | *Exit* | Closes BatteryHub |
 
 The hover card and the menu follow the taskbar theme (dark or light); the *Request support* window follows the Windows app theme.
