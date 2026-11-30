@@ -11,15 +11,18 @@ $version = (Get-Content (Join-Path $root 'VERSION') -Raw).Trim()
 $label = 'v' + ($version -replace '\.0$', '')
 $stage = Join-Path $out 'BatteryHub-Native-Preview'
 New-Item -ItemType Directory -Path $stage | Out-Null
-foreach ($name in @('README.md','LICENSE')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
+foreach ($name in @('README.md','LICENSE','THIRD_PARTY_NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
 foreach ($name in @('COMPATIBILITY.md','experimental-xaml-layout.md')) {
     Copy-Item -LiteralPath (Join-Path $root "docs\$name") -Destination $stage
 }
 Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'BatteryHub-Central.exe')
+$sourceArchive = Join-Path $stage 'BatteryHub-source.zip'
+git -C $root archive --format=zip --output=$sourceArchive HEAD
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the matching BatteryHub source archive.' }
 @"
 BatteryHub $version — experimental native taskbar preview.
 
-Portable only. BatteryHub-Central.exe bundles the native host and Explorer adapter, extracts them to a uniquely named TEMP directory, then starts the isolated supervisor. No installer, updater, PDB or user data is included. Review COMPATIBILITY.md and experimental-xaml-layout.md before running. Exact Windows/taskbar gates remain in force; unsupported configurations must use the stable tray release. This preview was built, not launched, during publication preparation.
+Portable only. BatteryHub-Central.exe bundles the native host and Explorer adapter, extracts them to a uniquely named TEMP directory, then starts the isolated supervisor. BatteryHub-source.zip contains the corresponding source; THIRD_PARTY_NOTICES.md preserves upstream credits. No installer, updater, PDB or user data is included. Review COMPATIBILITY.md and experimental-xaml-layout.md before running. Exact Windows/taskbar gates remain in force; unsupported configurations must use the stable tray release. This preview was built, not launched, during publication preparation.
 "@ | Set-Content -LiteralPath (Join-Path $stage 'NATIVE-PREVIEW.txt') -Encoding utf8
 [ordered]@{schema=1;product='BatteryHub';version=$version;channel='native-preview';architecture='windows-x64';experimental=$true;remoteUpdatesEnabled=$false} |
     ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $stage 'package.json') -Encoding ascii

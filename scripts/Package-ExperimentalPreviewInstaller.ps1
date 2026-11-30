@@ -15,11 +15,14 @@ $exe = Join-Path $root 'target\portable\BatteryHub-Central.exe'
 if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Build the native portable candidate first.' }
 $stage = Join-Path $out 'BatteryHub-Native-Preview'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
-foreach ($name in @('README.md','LICENSE')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
+foreach ($name in @('README.md','LICENSE','THIRD_PARTY_NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
 foreach ($name in @('COMPATIBILITY.md','experimental-xaml-layout.md')) {
     Copy-Item -LiteralPath (Join-Path $root "docs\$name") -Destination $stage
 }
 Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'BatteryHub-Central.exe')
+$sourceArchive = Join-Path $stage 'BatteryHub-source.zip'
+git -C $root archive --format=zip --output=$sourceArchive HEAD
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the matching BatteryHub source archive.' }
 Copy-Item -LiteralPath (Join-Path $root 'res\batteryhub.ico') -Destination (Join-Path $stage 'batteryhub.ico')
 @"
 BatteryHub $version — experimental native taskbar preview.
