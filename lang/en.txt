@@ -228,6 +228,7 @@ Battery and alerts = Battery and alerts
 Battery is fully charged. = Battery is fully charged.
 Battery updates = Battery updates
 Low battery notification = Low battery notification
+Keep visible in standby = Keep visible in standby
 Notify when fully charged = Notify when fully charged
 Off = Off
 Taskbar = Taskbar

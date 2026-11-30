@@ -1018,6 +1018,14 @@ impl Drop for Fonts {
     }
 }
 
+fn is_real_history_sample(s: &DeviceStatus) -> bool {
+    s.connected && !s.asleep && s.percent >= 0 && !s.key.starts_with("demo:")
+}
+
+fn device_alpha(asleep: bool, keep_visible_in_standby: bool) -> u32 {
+    if asleep && !keep_visible_in_standby { 120 } else { 255 }
+}
+
 impl App {
     /// Creates the fonts for the current DPI scale when there are none yet or the scale changed.
     fn ensure_fonts(&mut self) {
@@ -1082,7 +1090,7 @@ impl App {
                 pieces.push(Piece { dev: Some(i), m: mask("\u{E996}", icons, light), color: fg, alpha: 110, gap_after: 0 });
                 continue;
             };
-            let alpha = if d.asleep { 120 } else { 255 };
+            let alpha = device_alpha(d.asleep, settings::keep_visible_in_standby(SETTINGS_KEY, &d.key));
             // Red at or below this device's own warning level (right-click menu, default 15%).
             let low = settings::is_low(d, settings::threshold(SETTINGS_KEY, &d.key));
             // Lightning bolt on power: green while charging, blue once it reached 100%.
@@ -2289,7 +2297,7 @@ impl App {
         let now = batteryhub::history::now_secs();
         let gap = batteryhub::history::gap_limit(refresh_minutes());
         for s in fresh {
-            if s.connected && !s.asleep && s.percent >= 0 && !s.key.starts_with("demo:") {
+            if is_real_history_sample(s) {
                 self.history.record(&s.key, now, s.percent, s.charging, s.is_full(), gap);
                 if let Some(b) = s.buds {
                     for (side, level, charging) in [("L", b.left, b.left_charging), ("R", b.right, b.right_charging)] {
@@ -4780,6 +4788,14 @@ fn device_action(d: &DeviceStatus, action: settings::DeviceAction, devices: &[De
             settings::set_show_remaining(SETTINGS_KEY, &d.key, !settings::show_remaining(SETTINGS_KEY, &d.key));
             with_app(|a| { a.remaining_cache.remove(&d.key); a.paint(); });
         }
+        DeviceAction::ToggleKeepVisibleInStandby => {
+            settings::set_keep_visible_in_standby(
+                SETTINGS_KEY,
+                &d.key,
+                !settings::keep_visible_in_standby(SETTINGS_KEY, &d.key),
+            );
+            with_app(|a| a.paint());
+        }
         DeviceAction::Threshold(level) => {
             settings::set_threshold(SETTINGS_KEY, &d.key, level);
             with_app(|a| {
@@ -5634,6 +5650,30 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn standby_retains_display_without_creating_history_samples() {
+        let hw = Some((0x3710, 0x5406));
+        let active = DeviceStatus { key: "compx:pulsar-xs1".into(), connected: true, percent: 84, hw, grace_sec: 1800, ..Default::default() };
+        assert!(is_real_history_sample(&active));
+
+        // A silent cycle with the receiver still present is the existing asleep/grace state.
+        assert_eq!(batteryhub::device::missing_device(hw, true, 1800, 10, MIN_GRACE_SEC), batteryhub::device::Missing::Asleep);
+        let mut standby = active.clone();
+        standby.asleep = true;
+        assert_eq!(standby.percent, 84); // retain only the last valid measurement
+        assert_eq!(device_alpha(true, true), 255); // normal appearance when opted in
+        assert_eq!(device_alpha(true, false), 120); // legacy default presentation
+        assert!(!is_real_history_sample(&standby)); // retained value is not re-recorded
+
+        let resumed = DeviceStatus { percent: 83, asleep: false, ..active.clone() };
+        assert!(is_real_history_sample(&resumed)); // next normal valid poll replaces it
+        let invalid = DeviceStatus { percent: -1, ..resumed };
+        assert!(!is_real_history_sample(&invalid));
+
+        // Physical removal of the receiver remains removal, regardless of the visual preference.
+        assert_eq!(batteryhub::device::missing_device(hw, false, 1800, 10, MIN_GRACE_SEC), batteryhub::device::Missing::Remove);
+    }
 
     #[test]
     fn english_is_the_default_and_windows_language_is_explicit() {

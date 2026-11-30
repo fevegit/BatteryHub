@@ -228,6 +228,7 @@ Battery updates = Battery updates
 Charge the device soon. BatteryHub notifies once per discharge. = Charge the device soon. BatteryHub notifies once per discharge.
 Hide widget when no visible devices = Hide widget when no visible devices
 Low battery notification = Low battery notification
+Keep visible in standby = 待机时保持显示
 Notify when fully charged = Notify when fully charged
 Off = Off
 Show remaining time on the taskbar = Show remaining time on the taskbar

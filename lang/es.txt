@@ -227,6 +227,7 @@ Battery and alerts = Batería y avisos
 Battery is fully charged. = La batería está completamente cargada.
 Battery updates = Actualización de batería
 Low battery notification = Aviso de batería baja
+Keep visible in standby = Mantener visible en reposo
 Notify when fully charged = Avisar al completar la carga
 Off = Desactivado
 Taskbar = Barra de tareas

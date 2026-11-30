@@ -124,6 +124,19 @@ pub fn set_show_remaining(settings_key: &str, device_key: &str, on: bool) -> boo
     inst::create(HKCU, &sub(settings_key, "ShowRemaining")).is_some_and(|k| k.set_dword(device_key, on as u32))
 }
 
+/// Keep the last measured level at normal brightness while a device is asleep or temporarily
+/// unavailable. This changes presentation only; retained values are never recorded as readings.
+pub fn keep_visible_in_standby(settings_key: &str, device_key: &str) -> bool {
+    inst::open(HKCU, &sub(settings_key, "KeepVisibleInStandby"), false)
+        .and_then(|k| k.get(device_key))
+        .is_some_and(|v| v != "0x00000000")
+}
+
+pub fn set_keep_visible_in_standby(settings_key: &str, device_key: &str, on: bool) -> bool {
+    inst::create(HKCU, &sub(settings_key, "KeepVisibleInStandby"))
+        .is_some_and(|k| k.set_dword(device_key, on as u32))
+}
+
 // ---- "Show on the taskbar" --------------------------------------------------------------------
 
 /// Keys of the devices hidden from the taskbar.
@@ -225,7 +238,7 @@ pub fn with_new_first(saved: &[String], new: &[String]) -> Vec<String> {
 pub const FORGET_SECS: u64 = crate::history::KEEP_SECS;
 
 /// Per-device settings, by subkey (a value per device key).
-const DEVICE_SUBKEYS: [&str; 9] = ["Order", "Names", "Hidden", "Thresholds", "Warn5", "NotifyLevels", "WarnFull", "ShowRemaining", "WidgetAnchors"];
+const DEVICE_SUBKEYS: [&str; 10] = ["Order", "Names", "Hidden", "Thresholds", "Warn5", "NotifyLevels", "WarnFull", "ShowRemaining", "KeepVisibleInStandby", "WidgetAnchors"];
 
 /// Logical XAML insertion anchor for one peripheral in experimental Individual layout.
 pub fn widget_anchor(settings_key: &str, device_key: &str) -> i32 {
@@ -348,6 +361,7 @@ const ITEM_RESET_HISTORY: usize = 22;
 const ITEM_NOTIFY_LEVEL: usize = 23; // + index into NOTIFICATION_LEVELS
 const ITEM_WARN_FULL: usize = 31;
 const ITEM_SHOW_REMAINING: usize = 7;
+const ITEM_KEEP_VISIBLE_STANDBY: usize = 5;
 const _: () = assert!(ITEM_THRESHOLD + THRESHOLDS.len() <= ITEM_MOVE_BACK && ITEM_RESET_HISTORY < STRIDE);
 
 /// What a device menu item asks for.
@@ -360,6 +374,7 @@ pub enum DeviceAction {
     NotificationLevel(i32),
     ToggleWarnFull,
     ToggleRemaining,
+    ToggleKeepVisibleInStandby,
     ToggleShown,
     Threshold(i32),
     /// One place to the left (up on a vertical taskbar), or to the right (down).
@@ -444,6 +459,8 @@ pub fn append_device_menus(
             icons.set(sub, id(ITEM_SHOW) as u32, false, glyph::VIEW);
             let check = if show_remaining(settings_key, &d.key) { MF_CHECKED } else { MF_UNCHECKED };
             let _ = AppendMenuW(sub, MF_STRING | check, id(ITEM_SHOW_REMAINING), &hs(&tr("Show remaining time on the taskbar")));
+            let check = if keep_visible_in_standby(settings_key, &d.key) { MF_CHECKED } else { MF_UNCHECKED };
+            let _ = AppendMenuW(sub, MF_STRING | check, id(ITEM_KEEP_VISIBLE_STANDBY), &hs(&tr("Keep visible in standby")));
             if devices.len() > 1 {
                 // Place on the strip (the devices can also be dragged there).
                 let (back, on) = if vertical {
@@ -486,6 +503,7 @@ pub fn decode_menu_id(id: usize) -> Option<(usize, DeviceAction)> {
         i if (ITEM_NOTIFY_LEVEL..ITEM_NOTIFY_LEVEL + NOTIFICATION_LEVELS.len()).contains(&i) => DeviceAction::NotificationLevel(NOTIFICATION_LEVELS[i - ITEM_NOTIFY_LEVEL]),
         ITEM_SHOW => DeviceAction::ToggleShown,
         ITEM_SHOW_REMAINING => DeviceAction::ToggleRemaining,
+        ITEM_KEEP_VISIBLE_STANDBY => DeviceAction::ToggleKeepVisibleInStandby,
         ITEM_MOVE_BACK => DeviceAction::Move(false),
         ITEM_MOVE_ON => DeviceAction::Move(true),
         ITEM_RESET_HISTORY => DeviceAction::ResetHistory,
@@ -516,6 +534,7 @@ mod tests {
         assert_eq!(decode_menu_id(MENU_BASE + ITEM_WARN_FULL), Some((0, DeviceAction::ToggleWarnFull)));
         assert_eq!(decode_menu_id(MENU_BASE + ITEM_NOTIFY_LEVEL + 2), Some((0, DeviceAction::NotificationLevel(10))));
         assert_eq!(decode_menu_id(MENU_BASE + ITEM_SHOW_REMAINING), Some((0, DeviceAction::ToggleRemaining)));
+        assert_eq!(decode_menu_id(MENU_BASE + ITEM_KEEP_VISIBLE_STANDBY), Some((0, DeviceAction::ToggleKeepVisibleInStandby)));
         assert_eq!(decode_menu_id(3), None);
         assert_eq!(decode_menu_id(MENU_BASE + 18), None);
     }
@@ -575,6 +594,12 @@ mod tests {
         assert!(set_warn_full(sk, "x", true) && warn_full(sk, "x"));
         assert!(!show_remaining(sk, "x")); // opt-in only
         assert!(set_show_remaining(sk, "x", true) && show_remaining(sk, "x"));
+        assert!(!keep_visible_in_standby(sk, "x")); // default off
+        assert!(set_keep_visible_in_standby(sk, "x", true));
+        assert!(keep_visible_in_standby(sk, "x")); // persisted registry value
+        assert!(!keep_visible_in_standby(sk, "y")); // per-device isolation
+        assert!(set_keep_visible_in_standby(sk, "x", false));
+        assert!(!keep_visible_in_standby(sk, "x"));
         assert!(hidden(sk).is_empty());
         assert!(set_hidden(sk, "x", true) && set_hidden(sk, "y", true));
         assert_eq!(hidden(sk), HashSet::from(["x".to_string(), "y".to_string()]));
