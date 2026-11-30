@@ -1,17 +1,13 @@
 # Compatibility
 
-The stable BatteryHub process and installer support the Windows versions and
-taskbar layouts listed in `README.md`. This preparation run built x64 release
-artifacts but did not launch the application or Explorer.
+## Stable tray release
 
-The native Personal-XAML adapter is experimental and gated to its exact
-validated Windows build, Explorer architecture, taskbar DLL hash, PDB hash, and
-PDB GUID/age. Symbols alone do not validate the private taskbar ABI. Central
-placement, vertical taskbars, secondary displays, Windows 10, and other Windows
-11 builds are not newly declared compatible.
+The stable tray implementation retains its compatibility claims from the project README. This note does not expand that matrix.
 
-The repository includes protocol fixtures for many devices. Astro A50 Gen 5
-and Pulsar XS-1 TenZ support have device-specific code and test fixtures, but
-this preparation run did not have those devices attached and does not add any
-physical hardware validation claim. See the support table and validation note
-in `README.md` before release.
+## Native preview
+
+The optional native XAML adapter is experimental and gated to the exact Windows build, Explorer architecture, taskbar DLL hash, PDB hash, and PDB GUID/age embedded in its host. Public symbols and a successful build alone do not validate the private taskbar ABI.
+
+The native candidate was run alongside QuotaHub on Windows 11 Pro x64, build 26300.9818, on the primary horizontal taskbar. A real taskbar capture showed both widgets and existing tray elements. Tested placement included the tray-adjacent anchor; this evidence applies only to that machine/build/layout. It does not establish support for other Windows builds, vertical or secondary taskbars, other DPI settings, Explorer restarts, or every application rearrangement scenario. The adapter returns to the tray fallback when its safety checks fail.
+
+Astro A50 Gen 5 and Pulsar XS-1 TenZ were present in the candidate capture with real displayed percentages. That snapshot does not constitute a complete hardware validation of standby, disconnect/reconnect, charging transitions, or all supported devices. See the project README for device-specific support provenance.

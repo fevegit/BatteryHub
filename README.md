@@ -1,47 +1,56 @@
 <p align="center"><img src="res/batteryhub.png" width="112" alt="BatteryHub icon"></p>
 
-<h1 align="center">BatteryHub v1.7.4</h1>
+<h1 align="center">BatteryHub</h1>
 
 <p align="center">
-<b>An ultra-lightweight Rust implementation of BatteryHub for Windows.</b><br>
-Battery levels of your wireless mouse, headset, keyboard and controller, right on the taskbar,<br>
-in about <b>0.2 MB of RAM</b>.
+<b>Your devices. At a glance.</b><br>
+Free, open-source battery monitoring for Windows.
 </p>
 
 <p align="center">
-<a href="../../actions/workflows/ci.yml"><img src="../../actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 <img src="https://img.shields.io/badge/written%20in-Rust-dea584?logo=rust" alt="Written in Rust">
 <img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0">
+<a href="README.es.md">Español</a>
 </p>
 
 <p align="center">
-<img src="res/screenshot-card.png" width="300" alt="Hover card: Logitech PRO 2 LIGHTSPEED, 71%, about 3 d 13 h left, level bar, Logitech receiver, chart of the last 12 hours and a 12-hour forecast"><br>
-<img src="res/screenshot-taskbar.png" width="402" alt="BatteryHub on the Windows 11 taskbar next to the notification area: headset 72%, mouse 71%">
+<img src="res/publication-taskbar-candidates.png" width="420" alt="Live Windows 11 taskbar capture with BatteryHub and QuotaHub candidates side by side">
 </p>
 
-> [!IMPORTANT]
-> BatteryHub is a Rust reimplementation of the original C++ project by krisgfx9 and its contributors. This repository preserves that attribution; see `THIRD_PARTY_NOTICES.md` for details. This preparation branch has no public release configured.
+## About this project
 
-Developed by [@ferloom](https://github.com/ferloom) with the help of Claude (AI).
+This project started as a personal fork of ferloom's Rust implementation of BatteryHub, itself inspired by the original C++ BatteryHub created by krisgfx9 and contributors.
+
+I wanted to improve how BatteryHub fits into my everyday Windows desktop, including taskbar positioning, customization, device support, and usability. Much of this fork's development was assisted by OpenAI Codex.
+
+This is an unofficial community fork. It does not replace the original project, and the original developers have not endorsed this version. Their work and the work of all contributors remain credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and throughout the source.
+
+Reference project: [ferloom/Wireless-Device-Battery-Monitor](https://github.com/ferloom/Wireless-Device-Battery-Monitor).
 
 ---
 
 ## Contents
 
-[Download](#download) · [Support the project](#support-the-project) · [Problem with a new version?](#problem-with-a-new-version-downgrade-and-report-it) · [Features](#features) · [Using it](#using-it) · [Your own language](#translations-create-your-own-language) · [Setup](#setup-install--update--uninstall) · [Resource usage vs. the original](#resource-usage-vs-the-original) · [Taskbar compatibility](#taskbar-compatibility) · [Supported devices](#supported-devices) · [Unsupported devices](#unsupported-devices) · [Testing](#testing) · [Building](#building-from-source) · [Contributors](#contributors) · [License](#license)
+[Download](#download) · [Features](#features) · [Using it](#using-it) · [Setup](#setup-install--update--uninstall) · [Privacy](#privacy) · [Performance](#resource-usage) · [Compatibility](#taskbar-compatibility) · [Supported devices](#supported-devices) · [Contributing](#community--contributions) · [License](#license)
 
 ## Download
 
-For local review, use the matching candidate artifacts supplied with this preparation. No public release is configured on this branch; download links will be added after the repository and release process are approved.
+The v1.7.4 native-preview installer and portable ZIP are prepared for review. After repository ownership and publication are approved, the matching files will be attached to a draft GitHub Release. No public download URL or release exists yet.
 
 - No administrator rights needed (per-user install).
 - Remote update checks are disabled in this preparation build. Install updates only from a locally verified package.
 - It does not interfere with the original C++ BatteryHub if you have that installed too.
-- Windows may show a SmartScreen warning because the file is not code-signed: *More info* → *Run anyway*.
+- The installers do not have an official Authenticode signature. Windows may show its normal publisher or SmartScreen notice; do not disable Windows protections to install them.
 
-## Optional support
+## Free & Open Source
 
-BatteryHub is free to use, with no paid features or required donations. Voluntary support links will be added only after an official account is verified. Testing, bug reports and contributions are welcome.
+BatteryHub is completely free and open source under GPL-3.0-or-later. There are no paid features, subscriptions, advertisements, or required donations. Simply using it, reporting bugs, or sharing it is appreciated.
+
+If an official donation account is set up later, support will remain optional and will not unlock features or guarantee priority support. No donation link is configured yet.
+
+## Community & Contributions
+
+This is a personal open-source project maintained in spare time, with AI-assisted development. Available time is limited, so immediate responses or fixes cannot be guaranteed. Contributions are welcome: open an issue with enough information to reproduce the problem, or submit a pull request if you already have a fix. Contributions are reviewed before merging for stability, privacy, licensing, security, and compatibility. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Updates and feedback
 
@@ -69,11 +78,14 @@ Remote update checks and downloads are disabled in this preparation build until 
 - **21 languages** (English, Polski, Deutsch, Français, Español, Português (Brasil), Italiano, Nederlands, Čeština, Magyar, Svenska, Русский, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文, Tiếng Việt, Bahasa Indonesia, ไทย), following the Windows display language or chosen in the menu, and **your own**: *Language → Create your own language...* writes a file with every text to translate (see [Your own language](#translations-create-your-own-language)).
 - **Hide a device from the taskbar** (per device, from its menu): it is still read, listed in the menu, and kept in the history and the 5% warning.
 - **Your order:** drag a device along the widget to another place (the others slide aside), or use *Move left / Move right* in its menu; every device keeps its place, and a device seen for the first time starts on the far left.
+- **Grouped and Individual layouts** in the native preview: Grouped places visible devices in one strip; Individual gives each device its own independently movable anchor. The layout setting does not choose the taskbar position.
+- **Central and lateral placement** in the native preview: place the widget among application icons, next to the tray arrow, or at another supported taskbar anchor. If native checks fail, it returns to tray mode.
 - **Gone devices are forgotten:** a device not connected for 7 days loses its history, place, name and settings, so a device plugged in once does not stay around.
 - **Reset measurements** of a device (its menu, or the dashboard): after a warning, its history and statistics are deleted and measuring starts again.
 - **Windows 11 style menu:** the right-click menu is drawn like Windows 11's own context menus, dark or light like the taskbar.
 - **Device diagnostics:** generate and copy a local report when troubleshooting a device. Repository issue links are configured after the official repository is established.
-- **Tiny:** about 0.1–0.2 MB of RAM when idle (Task Manager "Memory"), about 0.1 s of CPU per minute.
+- **Low resource use:** see the measured baseline and current native-candidate sample in [Resource usage](#resource-usage).
+- **Keep visible in standby:** an opt-in setting for each device keeps its last valid percentage at normal brightness while it is asleep or temporarily unavailable. The value is not invented or added to history; a device with no earlier valid reading still has no percentage.
 - **One copy only:** starting BatteryHub again while it runs does nothing.
 - **Left or right taskbar** (Windows 11): the widget becomes a column above the notification area, and the hover card opens beside the taskbar.
 - **Safe fallback** to notification-area icons on an unknown Explorer layout.
@@ -85,13 +97,14 @@ Remote update checks and downloads are disabled in this preparation build until 
 | **Red** percentage | At or below the device's warning level (default 15%) |
 | **Green ⚡** | Plugged in and charging |
 | **Blue ⚡** | Plugged in and charged to 100% |
-| Dimmed | Asleep (receiver still plugged in), showing the last known value |
+| Dimmed by default | Asleep or temporarily unavailable while its receiver remains present; the last known value is shown. *Keep visible in standby* preserves normal brightness per device. |
 
 Left click does nothing (on purpose: the strip stays out of the way). **Right click** opens the menu:
 
 | Menu item | What it does |
 |---|---|
 | *Device name (level, state)* ▸ | *Dashboard...*, *Battery history*, *Statistics* (the dashboard on that tab), *Rename device...*, *Red warning at or below* 50 / 40 / 30 / 20 / **15** / 10 / 5%, *Warn at 5% (notification)* (**on** by default), and *Show on the taskbar* (**on** by default; turned off, the device leaves the strip, its tooltip and the hover card but stays in this menu, still read, with its history and the 5% warning), *Move left* / *Move right* (its place on the strip; dragging it there works too) and *Reset measurements...* (asks first, then deletes the device's history and statistics) |
+| *Keep visible in standby* | **Off** by default per device; keep its last valid percentage at normal brightness while temporarily unavailable |
 | *Refresh devices* | Full rescan; devices that are gone disappear |
 | *Refresh battery levels* | Reads the levels again |
 | *Refresh battery every* ▸ | **1 minute** / 5 / 10 / 30 minutes / 1 hour |
@@ -104,7 +117,7 @@ Left click does nothing (on purpose: the strip stays out of the way). **Right cl
 | *Language* ▸ | **Windows language (...)** (the default, with the language it resolves to in brackets: the Windows *display* language, or English when BatteryHub has no translation for it), or one of the languages listed. The region and format setting (date, number format) does not count: with an English Windows and Polish formats, BatteryHub is in English until you pick *Polski*. *Create your own language...* and *Open the languages folder*: see [Your own language](#translations-create-your-own-language) |
 | *Automatically start with Windows* | Adds or removes BatteryHub's autostart entry (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\BatteryHub Taskbar`) |
 | *Automatic update check* | Disabled in this preparation build until an official repository and signing key are configured |
-| *Request support for a device...* | Lists every device BatteryHub can see (HID, USB and Bluetooth; vendor-specific and audio devices first). Pick yours, check the name and type, add notes, and *Send* opens a new GitHub issue in your browser, filled in with exactly what the window shows: name, type, your name (optional, the issue is public), notes, vendor / product id, HID and USB interface summary, Windows build. You submit it there (a GitHub account is needed); nothing is sent from the app. *Copy full report* copies the same plus the list of all devices. Also available as `batteryhub-taskbar.exe --report` |
+| *Request support for a device...* | Lists every device BatteryHub can see (HID, USB and Bluetooth; vendor-specific and audio devices first). Pick yours, check the name and type, add notes, and *Send* opens the issue form for the repository currently configured in the app, filled in with exactly what the window shows. In this preparation build that setting still points to the upstream ferloom repository; change it to the approved fork before publication. The report contains: name, type, your name (optional, the issue is public), notes, vendor / product id, HID and USB interface summary, Windows build. You submit it there (a GitHub account is needed); nothing is sent from the app. *Copy full report* copies the same plus the list of all devices. Also available as `batteryhub-taskbar.exe --report` |
 | *Check for updates...* | Disabled until the official repository and release key are configured |
 | *Exit* | Closes BatteryHub |
 
@@ -179,7 +192,15 @@ Command line for scripts: `/install`, `/update`, `/uninstall`, `/S` (silent), `/
 
 The original C++ BatteryHub uses different names (`Program Files\BatteryHub`, `HKCU\Software\WirelessBattery`, autostart `WirelessBattery`) and is never touched.
 
-## Resource usage vs. the original
+## Privacy
+
+Battery readings, device preferences, and history stay on this PC. BatteryHub has no telemetry. Its device queries are read-only; the app does not change firmware or drivers. Remote update checks are disabled in this candidate until an official repository and release-signing key are configured. The optional native preview may obtain the matching public Windows symbol from Microsoft's symbol server; no battery or account data is sent with that request.
+
+## Resource usage
+
+**Current native-candidate sample:** on Windows 11 Pro x64 build 26300, an idle 30-second sample on 30 November 2026 measured a combined **17.64 MB working set** for BatteryHub's taskbar process, supervisor, and native host, with **0.047 seconds of CPU time** in that window. This is one short sample, not a benchmark or a guarantee; it does not include Explorer or other applications.
+
+### Earlier stable comparison
 
 Both programs running **side by side on the same PC** (Windows 11 build 26300, x64, two monitors), the same devices connected (Logitech PRO 2 LIGHTSPEED mouse, SteelSeries 2.4 GHz headset dongle, Bluetooth), default settings (refresh every minute). The original was given 75 s to start, then both were sampled every 2 s for 3 minutes on 25 November 2026. Method, raw samples and older runs: [bench/RESULTS.md](bench/RESULTS.md).
 
@@ -218,6 +239,12 @@ sharing the existing rendered surface, battery monitor, history and host. Native
 remain the original user-selectable option and the fallback when XAML integration is unavailable. See
 [`docs/experimental-xaml-layout.md`](docs/experimental-xaml-layout.md) for the supported anchors
 and the Explorer-owned nested collections that cannot be modified safely.
+
+The native preview is validated only on Windows 11 x64 build 26300.9818 with the exact Explorer,
+`taskbar.dll`, and Microsoft PDB identities checked by the host. It supports the tested horizontal
+primary taskbar layout, including the tray-adjacent and central/lateral anchors. On missing or
+mismatched symbols, unsupported layouts, or failed safety checks, it falls back to tray icons.
+Vertical and secondary taskbars and other Windows builds are not supported by this preview.
 
 ## Supported devices
 
@@ -398,7 +425,10 @@ This builds the program, then the setup with the program embedded (`installer/`,
 | `.github/workflows/ci.yml` | CI: tests and builds on every push |
 | `examples/list.rs` | Console diagnostics: `cargo run --example list -- --dump --ble`, `-- --update` |
 
-## Contributors
+## Contributors to the Rust upstream
+
+The credits below describe the upstream Rust BatteryHub project, not authorship of this fork.
+
 
 **Physical validation:** the Logitech ASTRO A50 Gen 5 and Pulsar XS-1 TenZ battery support were
 validated on hardware by the contributor. No new device driver is added here. The Barracuda X

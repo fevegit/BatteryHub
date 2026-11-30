@@ -15,7 +15,10 @@ $exe = Join-Path $root 'target\portable\BatteryHub-Central.exe'
 if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Build the native portable candidate first.' }
 $stage = Join-Path $out 'BatteryHub-Native-Preview'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
-foreach ($name in @('README.md','LICENSE','THIRD_PARTY_NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
+foreach ($name in @('README.md','README.es.md','LICENSE','THIRD_PARTY_NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
+$resStage = Join-Path $stage 'res'
+New-Item -ItemType Directory -Path $resStage | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'res\publication-taskbar-candidates.png') -Destination $resStage
 foreach ($name in @('COMPATIBILITY.md','experimental-xaml-layout.md')) {
     Copy-Item -LiteralPath (Join-Path $root "docs\$name") -Destination $stage
 }
