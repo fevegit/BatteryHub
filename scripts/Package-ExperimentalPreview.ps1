@@ -8,6 +8,8 @@ if (Test-Path -LiteralPath $out) { throw "Output exists: $out. Choose a fresh di
 $exe = Join-Path $root 'target\portable\BatteryHub-Central.exe'
 if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Run Build-ExperimentalPreview.ps1 first.' }
 $version = (Get-Content (Join-Path $root 'VERSION') -Raw).Trim()
+$sourceCommit = (git -C $root rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0) { throw 'Could not identify source commit.' }
 $label = 'v' + ($version -replace '\.0$', '')
 $stage = Join-Path $out 'BatteryHub-Native-Preview'
 New-Item -ItemType Directory -Path $stage | Out-Null
@@ -35,7 +37,7 @@ BatteryHub $version — experimental native taskbar preview.
 
 Portable only. BatteryHub-Central.exe bundles the native host and Explorer adapter, extracts them to a uniquely named TEMP directory, then starts the isolated supervisor. BatteryHub-source.zip contains the corresponding source; THIRD_PARTY_NOTICES.md preserves upstream credits. No installer, updater, PDB or user data is included. Review docs/COMPATIBILITY.md and docs/experimental-xaml-layout.md before running. Exact Windows/taskbar gates remain in force; unsupported configurations must use the tray fallback. This candidate was run on Windows 11 x64 build 26300.9818; see docs/COMPATIBILITY.md for the tested scope.
 "@ | Set-Content -LiteralPath (Join-Path $stage 'NATIVE-PREVIEW.txt') -Encoding utf8
-[ordered]@{schema=1;product='BatteryHub';version=$version;channel='native-preview';architecture='windows-x64';experimental=$true;remoteUpdatesEnabled=$false} |
+[ordered]@{schema=1;product='BatteryHub';version=$version;sourceCommit=$sourceCommit;channel='native-preview';architecture='windows-x64';experimental=$true;remoteUpdatesEnabled=$false} |
     ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $stage 'package.json') -Encoding ascii
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = Join-Path $out "BatteryHub-$label-windows-x64-native-preview.zip"

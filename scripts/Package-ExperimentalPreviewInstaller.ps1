@@ -10,6 +10,8 @@ if (Test-Path -LiteralPath $out) { throw "Output exists: $out. Choose a fresh di
 $InnoCompiler = (Resolve-Path -LiteralPath $InnoCompiler).Path
 if ([IO.Path]::GetFileName($InnoCompiler) -ine 'ISCC.exe') { throw 'Specify Inno Setup ISCC.exe.' }
 $version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
+$sourceCommit = (git -C $root rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0) { throw 'Could not identify source commit.' }
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'BatteryHub VERSION is malformed.' }
 $exe = Join-Path $root 'target\portable\BatteryHub-Central.exe'
 if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Build the native portable candidate first.' }
@@ -40,7 +42,7 @@ BatteryHub $version — experimental native taskbar preview.
 
 The setup installs the portable native preview under the current user's profile. It bundles the native host and Explorer adapter, uses isolated portable preferences, and does not replace stable BatteryHub. No updater, PDB, signing key or user data is included. Use Windows Apps to uninstall it.
 "@ | Set-Content -LiteralPath (Join-Path $stage 'NATIVE-PREVIEW.txt') -Encoding utf8
-[ordered]@{schema=1;product='BatteryHub';version=$version;channel='native-preview';architecture='windows-x64';experimental=$true;remoteUpdatesEnabled=$false} |
+[ordered]@{schema=1;product='BatteryHub';version=$version;sourceCommit=$sourceCommit;channel='native-preview';architecture='windows-x64';experimental=$true;remoteUpdatesEnabled=$false} |
     ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $stage 'package.json') -Encoding ascii
 $iss = Join-Path $out 'BatteryHub-NativePreview.iss'
 Copy-Item -LiteralPath (Join-Path $root 'packaging\BatteryHub-NativePreview.iss') -Destination $iss
