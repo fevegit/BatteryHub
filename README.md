@@ -35,7 +35,7 @@ Reference project: [ferloom/Wireless-Device-Battery-Monitor](https://github.com/
 
 ## Download
 
-The v1.7.4 native-preview installer and portable ZIP are prepared for review. The approved project address is [fevegit/BatteryHub](https://github.com/fevegit/BatteryHub); the repository has not been created, so no public download or release exists yet. The future downloads will be attached to a Public Preview release after review.
+The v1.7.4 Native Public Preview installer and portable ZIP are available in the [GitHub release](https://github.com/fevegit/BatteryHub/releases/tag/v1.7.4). The package contains the native host and adapter with tray fallback; it is not tray-only.
 
 - No administrator rights needed (per-user install).
 - Remote update checks are disabled in this preparation build. Install updates only from a locally verified package.
@@ -54,7 +54,7 @@ This is a personal open-source project maintained in spare time, with AI-assiste
 
 ## Updates and feedback
 
-Remote update checks and downloads are disabled in this preparation build until the official repository and release key are configured. Use only a locally verified installer supplied for review. Report device or compatibility issues through the [BatteryHub issue templates](https://github.com/fevegit/BatteryHub/issues/new/choose) once the approved repository is available.
+Remote update checks and downloads remain disabled because no production release-signing key is configured; creating this repository does not enable them. Report device or compatibility issues through the [BatteryHub issue templates](https://github.com/fevegit/BatteryHub/issues/new/choose).
 
 ## Features
 
@@ -74,7 +74,7 @@ Remote update checks and downloads are disabled in this preparation build until 
 - **Next to other taskbar widgets:** when another program places its own widget in the taskbar (network or CPU meters...), BatteryHub sits left of it instead of on top of it.
 - **Position and background:** move the widget further from the clock or up / down (presets, or in 10 px steps), and an optional plate behind it for transparent taskbars.
 - **Start with Windows** can be enabled or disabled from the menu.
-- The signed-manifest update path is present in source, but remote update access is disabled for this preparation build until the official repository and public key are configured.
+- The signed-manifest update path is present in source, but remote update access remains disabled until a production signing key is configured.
 - **21 languages** (English, Polski, Deutsch, Français, Español, Português (Brasil), Italiano, Nederlands, Čeština, Magyar, Svenska, Русский, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文, Tiếng Việt, Bahasa Indonesia, ไทย), following the Windows display language or chosen in the menu, and **your own**: *Language → Create your own language...* writes a file with every text to translate (see [Your own language](#translations-create-your-own-language)).
 - **Hide a device from the taskbar** (per device, from its menu): it is still read, listed in the menu, and kept in the history and the 5% warning.
 - **Your order:** drag a device along the widget to another place (the others slide aside), or use *Move left / Move right* in its menu; every device keeps its place, and a device seen for the first time starts on the far left.
@@ -116,9 +116,9 @@ Left click does nothing (on purpose: the strip stays out of the way). **Right cl
 | *Show widget on* ▸ | Only with more than one monitor: *All monitors* / **Main monitor only** / *Display 2 (left) only*... The monitor is remembered by its identity, not its number; while it is unplugged the widget is on the main taskbar. Other monitors need *Show my taskbar on all displays* in Windows (taskbars of other programs, e.g. DisplayFusion, are not supported) |
 | *Language* ▸ | **Windows language (...)** (the default, with the language it resolves to in brackets: the Windows *display* language, or English when BatteryHub has no translation for it), or one of the languages listed. The region and format setting (date, number format) does not count: with an English Windows and Polish formats, BatteryHub is in English until you pick *Polski*. *Create your own language...* and *Open the languages folder*: see [Your own language](#translations-create-your-own-language) |
 | *Automatically start with Windows* | Adds or removes BatteryHub's autostart entry (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\BatteryHub Taskbar`) |
-| *Automatic update check* | Disabled in this preparation build until an official repository and signing key are configured |
+| *Automatic update check* | Disabled until a production signing key is configured |
 | *Request support for a device...* | Lists every device BatteryHub can see (HID, USB and Bluetooth; vendor-specific and audio devices first). Pick yours, check the name and type, add notes, and *Send* opens the issue form for the repository currently configured in the app, filled in with exactly what the window shows. The issue form targets the approved fevegit/BatteryHub address; the upstream project is not used as a support destination. The report contains: name, type, your name (optional, the issue is public), notes, vendor / product id, HID and USB interface summary, Windows build. You submit it there (a GitHub account is needed); nothing is sent from the app. *Copy full report* copies the same plus the list of all devices. Also available as `batteryhub-taskbar.exe --report` |
-| *Check for updates...* | Disabled until the official repository and release key are configured |
+| *Check for updates...* | Disabled until a production release-signing key is configured |
 | *Exit* | Closes BatteryHub |
 
 The hover card and the menu follow the taskbar theme (dark or light); the *Request support* window follows the Windows app theme.
@@ -194,7 +194,7 @@ The original C++ BatteryHub uses different names (`Program Files\BatteryHub`, `H
 
 ## Privacy
 
-Battery readings, device preferences, and history stay on this PC. BatteryHub has no telemetry. Its device queries are read-only; the app does not change firmware or drivers. Remote update checks are disabled in this candidate until an official repository and release-signing key are configured. The optional native preview may obtain the matching public Windows symbol from Microsoft's symbol server; no battery or account data is sent with that request.
+Battery readings, device preferences, and history stay on this PC. BatteryHub has no telemetry. Its device queries are read-only; the app does not change firmware or drivers. Remote update checks remain disabled until a production release-signing key is configured. Codex Security has not completed its current scan, which is blocked before threat modeling; this is not a full security audit. Full-history Gitleaks flagged two throwaway test public-key fixtures in remote history; manual review confirmed they are not live credentials. The optional native preview may obtain the matching public Windows symbol from Microsoft's symbol server; no battery or account data is sent with that request.
 
 ## Resource usage
 

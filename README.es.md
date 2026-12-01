@@ -25,7 +25,7 @@ Es un fork comunitario no oficial. No sustituye al proyecto original ni está re
 
 ## Instalación y compatibilidad
 
-El candidato v1.7.4 incluye instalador gráfico por usuario y versión portable. La dirección aprobada es [fevegit/BatteryHub](https://github.com/fevegit/BatteryHub); el repositorio aún no se ha creado y no hay descargas ni releases públicas. Los paquetes se publicarán como Public Preview tras su revisión.
+La versión 1.7.4 Native Public Preview está disponible en la [release de GitHub](https://github.com/fevegit/BatteryHub/releases/tag/v1.7.4), con instalador por usuario y ZIP portable. El paquete incluye el host y adaptador nativos con fallback a la bandeja; no es tray-only.
 
 El instalador no necesita privilegios de administrador. El instalador y el portable no tienen firma Authenticode oficial. Windows puede mostrar su aviso habitual de editor o SmartScreen; no desactives las protecciones de Windows.
 
@@ -37,7 +37,7 @@ En una muestra de 30 segundos sin interacción, el 30 de noviembre de 2026, en W
 
 ## Privacidad y actualizaciones
 
-Las lecturas, el historial y las preferencias permanecen en este PC. BatteryHub no usa telemetría y consulta los dispositivos en modo de solo lectura; no modifica firmware ni controladores. Las actualizaciones remotas están desactivadas hasta configurar el repositorio oficial y la clave de firma. La vista nativa puede obtener los símbolos públicos correspondientes desde el servidor de Microsoft; esa solicitud no incluye datos de batería ni de cuentas.
+Las lecturas, el historial y las preferencias permanecen en este PC. BatteryHub no usa telemetría y consulta los dispositivos en modo de solo lectura; no modifica firmware ni controladores. Las actualizaciones remotas siguen desactivadas hasta configurar una clave de publicación; crear este repositorio no las activa. La revisión de Codex Security está bloqueada antes del modelado de amenazas, así que no es una auditoría completa. Gitleaks señaló dos claves públicas de prueba desechables en el historial remoto; la revisión manual confirmó que no son credenciales vigentes. La vista nativa puede obtener símbolos públicos de Microsoft; esa solicitud no incluye datos de batería ni de cuentas.
 
 ## Gratis, comunidad y contribuciones
 
