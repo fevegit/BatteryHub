@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a reproducible BatteryHub problem
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include serial numbers, private device captures, credentials, or personal paths.
+  - type: input
+    id: version
+    attributes:
+      label: Version and commit
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Exact device model, VID/PID, and connection mode
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and taskbar layout
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected behavior, and observed behavior
+    validations:
+      required: true

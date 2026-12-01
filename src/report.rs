@@ -199,7 +199,7 @@ fn apply_kind(d: &mut Candidate) {
     match crate::util::guess_kind(&d.name) {
         DeviceKind::Mouse => d.mouse = true,
         DeviceKind::Keyboard => d.keyboard = true,
-        DeviceKind::Headset => d.audio = true,
+        DeviceKind::Headset | DeviceKind::Earbuds => d.audio = true,
         DeviceKind::Gamepad => d.gamepad = true,
         _ => {}
     }
@@ -387,7 +387,7 @@ mod tests {
     #[test]
     fn url() {
         assert_eq!(url_encode("a b&c=ü/#"), "a%20b%26c%3D%C3%BC%2F%23");
-        assert_eq!(issue_url("T 1", "x\ny"), "https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues/new?title=T%201&body=x%0Ay");
+        assert_eq!(issue_url("T 1", "x\ny"), "https://github.com/fevegit/BatteryHub/issues/new?title=T%201&body=x%0Ay");
     }
 
     #[test]

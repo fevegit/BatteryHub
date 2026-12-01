@@ -1,0 +1,26 @@
+name: Device support request
+description: Request support for a battery device
+title: "[Device]: "
+labels: [device support]
+body:
+  - type: markdown
+    attributes:
+      value: Remove serial numbers and personal data from captures. Do not modify firmware or drivers to test support.
+  - type: input
+    id: model
+    attributes:
+      label: Brand and exact model
+    validations:
+      required: true
+  - type: input
+    id: connection
+    attributes:
+      label: Receiver, USB cable, or Bluetooth
+  - type: input
+    id: ids
+    attributes:
+      label: VID/PID, if known
+  - type: textarea
+    id: battery
+    attributes:
+      label: How the battery level appears in Windows or vendor software

@@ -7,6 +7,11 @@ license = "GPL-3.0-or-later"
 description = "BatteryHub in Rust: battery levels of wireless devices on the Windows taskbar"
 default-run = "batteryhub-taskbar"
 
+[features]
+default = []
+experimental-xaml = []
+portable-xaml = ["experimental-xaml"]
+
 [lib]
 name = "batteryhub"
 path = "src/lib.rs"
@@ -15,10 +20,21 @@ path = "src/lib.rs"
 name = "batteryhub-taskbar"
 path = "src/bin/taskbar.rs"
 
+[[bin]]
+name = "batteryhub-experimental-supervisor"
+path = "src/bin/experimental_supervisor.rs"
+required-features = ["experimental-xaml"]
+
+[[bin]]
+name = "batteryhub-portable"
+path = "src/bin/portable_xaml.rs"
+required-features = ["portable-xaml"]
+
 [dependencies.windows]
 version = "0.62.2"
 features = [
   "Win32_Foundation",
+  "Win32_Globalization",
   "Win32_Networking_WinHttp",
   "Win32_Security_Cryptography",
   "Win32_Security",
@@ -66,3 +82,4 @@ strip = true
 
 [build-dependencies]
 embed-resource = "3.0.12"
+cc = "1.2"

@@ -57,11 +57,23 @@ pub struct Edition {
 
 pub const TASKBAR: Edition = Edition {
     name: "BatteryHub Taskbar",
-    short: "Taskbar",
+    short: if cfg!(feature = "portable-xaml") {
+        "Taskbar-Central-Portable"
+    } else if cfg!(feature = "experimental-xaml") {
+        "Taskbar-Central"
+    } else {
+        "Taskbar"
+    },
     exe: "batteryhub-taskbar.exe",
-    settings_key: r"Software\BatteryHub\Taskbar",
-    window_class: "BatteryHub.Taskbar.Main",
-    run_value: Some("BatteryHub Taskbar"),
+    settings_key: if cfg!(feature = "portable-xaml") {
+        r"Software\BatteryHub-Central-Portable\Taskbar"
+    } else if cfg!(feature = "experimental-xaml") {
+        r"Software\BatteryHub-Central\Taskbar"
+    } else {
+        r"Software\BatteryHub\Taskbar"
+    },
+    window_class: if cfg!(feature = "experimental-xaml") { "BatteryHub.Experimental.Central.Taskbar.Main" } else { "BatteryHub.Taskbar.Main" },
+    run_value: if cfg!(feature = "experimental-xaml") { None } else { Some("BatteryHub Taskbar") },
     description: "Battery levels of your wireless devices, right on the taskbar",
 };
 
@@ -378,7 +390,11 @@ fn terminate(pid: u32) -> bool {
 
 /// Window classes of BatteryHub's windows (the program and the windows it opens in their own
 /// processes: dashboard, rename dialog), asked to close before files are replaced.
-const WINDOW_CLASSES: [&str; 3] = ["BatteryHub.Dashboard", "BatteryHub.Rename", "BatteryHub.Taskbar.Main"];
+const WINDOW_CLASSES: [&str; 3] = if cfg!(feature = "experimental-xaml") {
+    ["BatteryHub.Experimental.Dashboard", "BatteryHub.Experimental.Rename", "BatteryHub.Experimental.Taskbar.Main"]
+} else {
+    ["BatteryHub.Dashboard", "BatteryHub.Rename", "BatteryHub.Taskbar.Main"]
+};
 
 /// Stops every process that runs `exe` (the installed program file, full path): first asks its
 /// windows to close (WM_CLOSE), then, after ~3 s, ends what is still running - but only processes
@@ -543,6 +559,22 @@ mod tests {
         let v = super::file_version(&std::path::Path::new(&windir).join(r"System32\notepad.exe"));
         assert!(v.is_some_and(|v| v.split('.').count() >= 3));
         assert!(super::file_version(std::path::Path::new(r"C:\does\not\exist.exe")).is_none());
+    }
+}
+
+#[cfg(all(test, feature = "portable-xaml"))]
+mod portable_edition_tests {
+    use super::TASKBAR;
+
+    #[test]
+    fn portable_profile_is_separate_from_both_installed_editions() {
+        assert_eq!(TASKBAR.short, "Taskbar-Central-Portable");
+        assert_eq!(TASKBAR.settings_key, r"Software\BatteryHub-Central-Portable\Taskbar");
+        assert_eq!(TASKBAR.run_value, None);
+        assert_ne!(TASKBAR.short, "Taskbar-Central");
+        assert_ne!(TASKBAR.short, "Taskbar");
+        assert_ne!(TASKBAR.settings_key, r"Software\BatteryHub-Central\Taskbar");
+        assert_ne!(TASKBAR.settings_key, r"Software\BatteryHub\Taskbar");
     }
 }
 

@@ -1,4 +1,4 @@
-# BatteryHub v1.6.1 (Rust)
+# BatteryHub v1.7.4 (Rust)
 
 An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). All credit for the original idea, look and device protocols goes to the original project.
 
@@ -6,10 +6,43 @@ An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of 
 
 | File | |
 |---|---|
-| `BatteryHub-Taskbar-Setup-v1.6.1.exe` | Setup: Install / Update / Uninstall |
+| `BatteryHub-Taskbar-Setup-v1.7.4.exe` | Setup: Install / Update / Uninstall |
 | `SHA256SUMS.txt` | Checksum |
 
 Already installed? Use *Check for updates...* in the right-click menu (v1.1 and later), or run the new setup and click **Update**. Your settings and autostart choice are kept.
+
+## New in v1.7.4
+
+- **Other monitors:** the widget no longer disappears from another monitor's taskbar when a borderless window covers that monitor (e.g. Wallpaper Engine after a click on the desktop); it steps aside only for real full-screen games and videos, exactly when Windows moves the taskbar behind them.
+
+## New in v1.7.3
+
+- **New devices:** SteelSeries Arctis GameBuds X (`1038:2317`, by [Simdrom](https://github.com/Simdrom), #246) and ASTRO A50 Gen 4 on its base station (`9886:002C`, #248).
+- **Dashboard:** right at the top of the right-click menu, and it now lists every device with saved history, also the ones not connected right now.
+- **Earbuds:** both buds' levels on the taskbar (left over right on a vertical taskbar) and in the card, and the charging case's level next to the name (AirPods).
+- **Vertical, auto-hiding and other monitors' taskbars:** the widget shows on every monitor's vertical taskbar right above its clock, pops in and out when it appears on or leaves a monitor, animates smoothly there, and steps aside for full-screen games; the right-click menu stays open on an auto-hiding taskbar.
+- **Card:** red chart and forecast at or below the device's warning level, and smoother switching between devices (also between cards of different height).
+
+## New in v1.7.2
+
+- **New devices:** RAWM Leviathan V4 on the RAWM HS Receiver (`1915:2346`, #188), GameSir G7 Pro 8K with its exact level instead of the Xbox one (by [denwir](https://github.com/denwir), #238) and Smailwolf RS6 (by [elcio96](https://github.com/elcio96), #233, #208); Corsair mice other than the Scimitar on Slipstream receivers, e.g. M65 RGB Ultra Wireless (#202).
+- **Translations:** receiver names and the display side ("Display 2 (left)") are now translated in every language (by [Bacurovisk](https://github.com/Bacurovisk), #237).
+
+## New in v1.7.1
+
+- **New devices:** Razer Barracuda X (2022) on its 2.4 GHz dongle (`1532:0550` / `1532:0552`, #214, #186) and HyperX Cloud II Wireless (`0951:1718`, #200).
+- **Taskbar animations:** devices pop in and out, the others slide aside to make room (with motion blur), and the "no devices" icon no longer flashes before the first check.
+- **Better Portuguese (Brazil)** by [Bacurovisk](https://github.com/Bacurovisk) (#222).
+
+## New in v1.7
+
+- **21 languages** (#177): besides English, 20 new ones: Polish, German, French, Spanish, Portuguese (Brazil), Italian, Dutch, Czech, Hungarian, Swedish, Russian, Ukrainian, Turkish, Japanese, Korean, Chinese (Simplified), Chinese (Traditional), Vietnamese, Indonesian and Thai. BatteryHub follows the Windows language by default; pick another or make your own under *Language*.
+- **Move and swap devices on the taskbar:** drag a device onto another place with the mouse (the others slide aside), or use *Move left / Move right* in its menu. Every device keeps its place, and a new device starts on the far left.
+- **Hide a device** from the taskbar from its menu (#176).
+- **AirPods and other earbuds:** their own icon, the weaker bud on the taskbar, a chart per bud in the card, and charging updates within seconds.
+- **New dashboard look**, and the card's forecast per hour when you move the mouse along the chart.
+- **New devices:** ASTRO A50 Gen 5 and Pulsar XS-1 TenZ (by [fevegit](https://github.com/fevegit), #174), NZXT Lift Elite (by [BatuDege](https://github.com/BatuDege), #184), Corsair Scimitar, SteelSeries Arctis Nova Pro Omni and the dock battery (by [Simdrom](https://github.com/Simdrom), #189), Cidoo QK61 V2 and other keyboards on `36B0:3002` (#175), Ardor Gaming receivers (#181, #185), IO Nova SE on its cable (#172).
+- **Fixes:** Corsair headsets answering on another report (#161); devices not seen for 7 days are forgotten; times follow your current time zone.
 
 ## New in v1.6.1
 

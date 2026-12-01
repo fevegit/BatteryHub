@@ -1,6 +1,7 @@
-# Builds and tests BatteryHub on every push and pull request (Windows, MSVC toolchain).
-# The setup is built with the freshly built program embedded and uploaded as an artifact.
 name: CI
+
+permissions:
+  contents: read
 
 on:
   push:
@@ -10,30 +11,27 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@92e73e19cbfb3981e63ef478a16f95f415e634d3 # 1.99.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: |
             .
             installer
-
-      - name: Unit tests (drivers, settings, removal rules)
-        run: cargo test --release --lib
-
+      - name: Rust tests
+        run: cargo test --locked
       - name: Build the program
-        run: cargo build --release --bins
-
+        run: cargo build --release --bins --locked
       - name: Build and test the setup
         shell: pwsh
         run: |
           $env:BH_PAYLOAD_DIR = Join-Path $PWD 'target\release'
-          cargo test --release --manifest-path installer/Cargo.toml
-          cargo build --release --manifest-path installer/Cargo.toml
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: BatteryHub-Taskbar-Setup
-          path: installer/target/release/BatteryHub-Taskbar-Setup.exe
+          cargo test --manifest-path installer/Cargo.toml --locked
+      - name: Audit locked dependencies
+        shell: pwsh
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit
+          cargo audit --file installer/Cargo.lock
