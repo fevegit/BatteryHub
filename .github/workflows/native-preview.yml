@@ -53,4 +53,3 @@ jobs:
           name: BatteryHub-native-preview-${{ github.sha }}
           path: ${{ runner.temp }}/BatteryHub-native-preview-*/
           if-no-files-found: error
-
